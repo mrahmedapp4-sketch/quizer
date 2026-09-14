@@ -32,9 +32,6 @@ export default function Landing() {
               كويز مستر أحمد
             </span>
           </h1>
-          <p className="mx-auto max-w-2xl text-base font-medium leading-relaxed text-white/60 sm:text-xl">
-            تجربة كويز ممتعة وتفاعلية في الفصل للجميع!
-          </p>
         </motion.div>
 
         <motion.div
