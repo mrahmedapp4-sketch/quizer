@@ -4,7 +4,7 @@ import { ButtonHTMLAttributes } from "react";
 import { Check } from "lucide-react";
 
 interface BigButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart' | 'style'> {
-  variant?: "primary" | "secondary" | "accent" | "outline" | "destructive" | "success";
+  variant?: "primary" | "secondary" | "accent" | "outline" | "destructive";
   size?: "lg" | "xl";
   label: string;
   sublabel?: string;
@@ -29,7 +29,6 @@ export function BigButton({
     secondary: "bg-secondary text-secondary-foreground border-secondary/50 hover:bg-secondary/95 hover:shadow-secondary/30",
     accent: "bg-accent text-accent-foreground border-accent/50 hover:bg-accent/95 hover:shadow-accent/30",
     destructive: "bg-destructive text-destructive-foreground border-destructive/50 hover:bg-destructive/95 hover:shadow-destructive/30",
-    success: "bg-green-500 text-white border-green-700 hover:bg-green-600 shadow-green-500/50",
     outline: "bg-background text-foreground border-muted-foreground/20 hover:bg-muted/50 hover:border-muted-foreground/40",
   };
 

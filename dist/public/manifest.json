@@ -1,7 +1,7 @@
 {
   "name": "كويز مستر أحمد",
   "short_name": "Mr. Ahmed Quiz",
-  "description": "تجربة كويز ممتعة وتفاعلية في الفصل للجميع",
+  "description": "منصة كويز تفاعلية للفصل",
   "start_url": "/student/join",
   "display": "standalone",
   "orientation": "portrait",

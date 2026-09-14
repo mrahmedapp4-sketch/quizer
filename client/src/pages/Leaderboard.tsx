@@ -3,7 +3,7 @@ import { ArrowLeft, Crown, GraduationCap, Medal, RefreshCw, Trophy } from "lucid
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
-import { useStudentsList } from "@/hooks/use-students";
+import { useLeaderboardList } from "@/hooks/use-students";
 import { useSocket } from "@/hooks/use-socket";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ const grades: Record<string, string> = {
 };
 
 export default function Leaderboard() {
-  const { data: initialStudents, refetch, isFetching } = useStudentsList();
+  const { data: initialStudents, refetch, isFetching } = useLeaderboardList();
   const { onMessage } = useSocket();
   const [students, setStudents] = useState<any[]>([]);
   const [filter, setFilter] = useState<GradeFilter>("all");
@@ -26,7 +26,7 @@ export default function Leaderboard() {
   }, [initialStudents]);
 
   useEffect(() => {
-    onMessage("STUDENTS_UPDATE", (updatedStudents) => setStudents(updatedStudents));
+    onMessage("LEADERBOARD_UPDATE", (updatedStudents) => setStudents(updatedStudents));
   }, [onMessage]);
 
   const ranked = useMemo(

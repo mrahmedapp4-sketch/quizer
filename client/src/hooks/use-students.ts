@@ -82,3 +82,19 @@ export function useStudentsList() {
     refetchIntervalInBackground: true,
   });
 }
+
+export function useLeaderboardList() {
+  return useQuery({
+    queryKey: ["leaderboard"],
+    queryFn: async () => {
+      const res = await fetch("/api/students/leaderboard", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Failed to fetch leaderboard");
+      return api.students.list.responses[200].parse(await res.json());
+    },
+    refetchInterval: 1000,
+    refetchIntervalInBackground: true,
+  });
+}
