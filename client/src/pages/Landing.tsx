@@ -18,9 +18,6 @@ export default function Landing() {
               <p className="text-xs font-medium text-white/50">منصة الكويز التفاعلية</p>
             </div>
           </Link>
-          <span className="hidden rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-white/60 sm:block">
-            تجربة تعليمية ممتعة
-          </span>
         </div>
 
         <motion.div
