@@ -29,7 +29,6 @@ export default function Landing() {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="mb-10 text-center"
         >
-          <p className="mb-4 text-sm font-bold tracking-[0.22em] text-[#ff9277]">LIVE CLASSROOM EXPERIENCE</p>
           <h1 className="mx-auto mb-4 max-w-4xl text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl md:text-7xl">
             مرحباً بكم في
             <span className="block bg-gradient-to-l from-[#7f8cff] via-[#d47ba4] to-[#ff9b78] bg-clip-text text-transparent">

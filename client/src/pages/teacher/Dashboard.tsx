@@ -547,10 +547,11 @@ export default function TeacherDashboard() {
                   <BigButton
                     key={opt}
                     label={opt}
-                    variant={correctAnswer === opt ? "success" : "outline"}
+                    variant="outline"
+                    selected={correctAnswer === opt}
                     className={cn(
                       "h-24 text-2xl transition-all",
-                      correctAnswer === opt && "ring-4 ring-green-200 ring-offset-2"
+                      correctAnswer === opt && "ring-4 ring-primary/40 ring-offset-2 ring-offset-[#090b14] border-primary"
                     )}
                     onClick={() => apiRequest("POST", "/api/teacher/answer", { answer: opt, customChoices })}
                   />

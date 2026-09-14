@@ -657,7 +657,8 @@ export default function StudentDashboard() {
               <BigButton
                 key={opt}
                 label={opt}
-                variant={isSelected ? "success" : variant as any}
+                variant={variant as any}
+                selected={isSelected}
                 size="xl"
                 disabled={isDisabled}
                 onClick={() => handleAnswer(opt)}

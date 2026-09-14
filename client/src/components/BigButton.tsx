@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { ButtonHTMLAttributes } from "react";
+import { Check } from "lucide-react";
 
 interface BigButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart' | 'style'> {
   variant?: "primary" | "secondary" | "accent" | "outline" | "destructive" | "success";
@@ -8,6 +9,7 @@ interface BigButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
   label: string;
   sublabel?: string;
   icon?: React.ReactNode;
+  selected?: boolean;
 }
 
 export function BigButton({ 
@@ -17,6 +19,7 @@ export function BigButton({
   label,
   sublabel,
   icon,
+  selected = false,
   ...props 
 }: BigButtonProps) {
   const baseStyles = "relative overflow-hidden rounded-3xl font-bold transition-all duration-300 flex flex-col items-center justify-center gap-3 group border-b-[6px] active:border-b-0 active:translate-y-1.5 shadow-2xl";
@@ -42,6 +45,11 @@ export function BigButton({
       className={cn(baseStyles, variants[variant as keyof typeof variants], sizes[size as keyof typeof sizes], className)}
       {...props}
     >
+      {selected && (
+        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+          <Check className="h-4 w-4" strokeWidth={3} />
+        </span>
+      )}
       {icon && <span className="text-3xl mb-2">{icon}</span>}
       <span className={cn("font-display", size === "xl" ? "text-3xl md:text-4xl" : "text-xl")}>
         {label}
