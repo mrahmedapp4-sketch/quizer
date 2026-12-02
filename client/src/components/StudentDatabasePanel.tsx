@@ -132,7 +132,7 @@ export default function StudentDatabasePanel({ onStudentsChanged }: { onStudents
 
   return (
     <>
-      <section className="lg:col-span-12 bg-zinc-950/90 backdrop-blur-xl rounded-3xl p-6 border border-amber-400/20 shadow-xl" dir="rtl">
+      <section className="lg:col-span-12 glass-panel p-6" dir="rtl">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-2xl bg-amber-400/10 text-amber-300"><Database className="w-6 h-6" /></div>
@@ -184,7 +184,7 @@ export default function StudentDatabasePanel({ onStudentsChanged }: { onStudents
         <p className="mt-4 text-xs text-zinc-500">كلمات المرور لا تظهر؛ يمكن للمضيف تعيين كلمة مرور جديدة فقط.</p>
       </section>
 
-      <section className="lg:col-span-12 bg-zinc-950/90 backdrop-blur-xl rounded-3xl p-6 border border-sky-400/20 shadow-xl" dir="rtl">
+      <section className="lg:col-span-12 glass-panel p-6" dir="rtl">
         <div className="flex items-center gap-3 mb-5">
           <div className="p-3 rounded-2xl bg-sky-400/10 text-sky-300"><ClipboardList className="w-6 h-6" /></div>
           <div>
@@ -217,7 +217,7 @@ export default function StudentDatabasePanel({ onStudentsChanged }: { onStudents
       </section>
 
       <Dialog open={passwordStudent !== null} onOpenChange={(open) => !open && setPasswordStudent(null)}>
-        <DialogContent className="bg-zinc-900 border-white/10 text-white max-w-sm rounded-3xl" dir="rtl">
+        <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-sm rounded-3xl" dir="rtl">
           <DialogHeader><DialogTitle className="text-xl font-bold text-center text-white">تغيير كلمة مرور الطالب</DialogTitle><DialogDescription className="text-center text-gray-400">{passwordStudent?.name} · {passwordStudent?.username || "بدون اسم مستخدم"}</DialogDescription></DialogHeader>
           <Input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" className="bg-white/5 border-white/10 text-white h-12 rounded-xl my-4" autoFocus />
           <DialogFooter className="gap-2 sm:gap-0"><Button variant="outline" onClick={() => setPasswordStudent(null)} className="rounded-xl border-white/10 hover:bg-white/5 text-white h-12">إلغاء</Button><Button onClick={savePassword} disabled={newPassword.length < 6} className="rounded-xl bg-primary text-primary-foreground font-bold h-12">حفظ كلمة المرور</Button></DialogFooter>

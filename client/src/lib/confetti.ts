@@ -143,18 +143,40 @@ function burst(originX: number, originY: number, count: number, spread: number, 
   }
 }
 
-/** Fire a celebration. `big` = double-points style double cannon. */
+/** Confetti raining down from above the top edge, spread across the width. */
+function rain(W: number, H: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    if (particles.length >= MAX_PARTICLES) break;
+    const size = (6 + Math.random() * 6) * dpr;
+    particles.push({
+      x: Math.random() * W,
+      // Staggered start heights so pieces arrive over time, not as one wall.
+      y: -Math.random() * H * 0.35 - size,
+      vx: (Math.random() - 0.5) * 260 * dpr,
+      vy: Math.random() * 180 * dpr,
+      w: size,
+      h: size * (0.4 + Math.random() * 0.6),
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 18,
+      color: Math.floor(Math.random() * COLORS.length),
+      life: 3 + Math.random() * 1.2,
+    });
+  }
+}
+
+/** Fire a celebration. `big` = double points: more confetti plus a centre pop. */
 export function fireConfetti(big = false) {
-  if (typeof document === "undefined" || prefersReducedMotion()) return;
+  if (typeof document === "undefined") return;
   if (document.hidden || !ensureCanvas() || !canvas) return;
 
   const W = canvas.width;
   const H = canvas.height;
-  const n = big ? 55 : 38;
-  // Two cannons from the bottom corners, aimed up and inward.
-  burst(W * 0.1, H * 0.95, n, 0.9, -Math.PI * 0.36);
-  burst(W * 0.9, H * 0.95, n, 0.9, -Math.PI * 0.64);
-  if (big) burst(W * 0.5, H * 0.6, 40, Math.PI * 2, -Math.PI / 2);
+  // Reduced motion (e.g. Windows "Animation effects" off) used to cancel the
+  // celebration entirely, so many students never saw it. Keep it, but lighter.
+  const n = Math.round((big ? 110 : 80) * (prefersReducedMotion() ? 0.5 : 1));
+  // Falls from the top of the screen.
+  rain(W, H, n);
+  if (big) burst(W * 0.5, H * 0.3, 40, Math.PI * 2, -Math.PI / 2);
 
   if (!raf) {
     last = performance.now();

@@ -9,7 +9,7 @@ import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, 
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { fireConfetti, vibrate } from "@/lib/confetti";
-import { initSounds, unlockAudio, playCorrect, playWrong, playStreak } from "@/lib/sounds";
+import { initSounds, unlockAudio, playCorrect, playWrong, playStreak, playFirstPlace } from "@/lib/sounds";
 
 export default function StudentDashboard() {
   useEffect(() => {
@@ -267,16 +267,11 @@ export default function StudentDashboard() {
     });
 
     onMessage("STUDENT_RESULT", (payload) => {
+      // Sounds/confetti are played by the result effect, not here.
       setResult(payload);
-      if (payload.correct) {
-        playCorrect();
-      } else {
-        playWrong();
-      }
-      
+
        const resultPayload = payload as typeof payload & { doublePoints?: boolean; newScore?: number; newSessionScore?: number };
       if (resultPayload.doublePoints) {
-        playStreak();
         toast({
           title: "🎉 مبروك!",
           description: `لقد حصلت على ضعف النقاط! رصيدك الآن: ${resultPayload.newScore}`,
@@ -424,22 +419,60 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     void initSounds();
+    // Browsers only allow audio after a user gesture. Unlock on the first tap
+    // anywhere, so sounds also work after a page reload / reconnect.
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
   }, []);
 
-  // Celebrate once per question/result (deduped in memory; a full page reload may replay it).
-  const celebratedKey = useRef<string | null>(null);
+  // Sound + confetti + vibration for every result, whichever path delivered it
+  // (the answer's HTTP response or the STUDENTS_UPDATE sync). Once per
+  // question; if the double-points info arrives after a plain result for the
+  // same answer, only the extra double celebration plays.
+  const celebrated = useRef<{ key: string; double: boolean } | null>(null);
   useEffect(() => {
     if (!result) return;
-    const key = `${questionId}:${result.correct}:${result.doublePoints ? 1 : 0}`;
-    if (celebratedKey.current === key) return;
-    celebratedKey.current = key;
+    const key = `${questionId}:${result.correct}`;
+    const double = !!result.doublePoints;
+    const prev = celebrated.current;
+    if (prev && prev.key === key && (prev.double || !double)) return;
+    const upgradeOnly = prev?.key === key;
+    celebrated.current = { key, double };
+
     if (result.correct) {
-      fireConfetti(!!result.doublePoints);
-      vibrate(result.doublePoints ? [30, 40, 30, 40, 60] : 40);
+      if (!upgradeOnly) playCorrect();
+      if (double) playStreak();
+      fireConfetti(double);
+      vibrate(double ? [30, 40, 30, 40, 60] : 40);
     } else {
+      playWrong();
       vibrate([60, 40, 60]);
     }
   }, [result, questionId]);
+
+  // Fanfare when this student *moves into* sole 1st place. Not on first load
+  // (prevRank starts null), and not on a tie, so equal scores reshuffling
+  // between leaderboard polls can't make it fire repeatedly.
+  const prevRankRef = useRef<number | null>(null);
+  useEffect(() => {
+    const idx = leaderboard.findIndex(s => String(s.id) === studentId);
+    if (idx < 0) return;
+    const rank = idx + 1;
+    const prev = prevRankRef.current;
+    prevRankRef.current = rank;
+    const me = leaderboard[0];
+    const soleLeader =
+      rank === 1 && me.score > 0 && (leaderboard.length < 2 || me.score > leaderboard[1].score);
+    if (prev !== null && prev !== 1 && soleLeader) {
+      playFirstPlace();
+      vibrate([40, 30, 40, 30, 120]);
+    }
+  }, [leaderboard, studentId]);
 
   if (!name) return null;
 
@@ -454,40 +487,39 @@ export default function StudentDashboard() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col p-4 relative overflow-hidden bg-black">
+    <div className="min-h-screen flex flex-col p-3 sm:p-4 relative overflow-hidden">
       <AnimatedBackground />
 
       {/* Header */}
-      <header className="bg-white/5 backdrop-blur-md px-3 py-3 rounded-2xl shadow-xl border border-white/10 mb-6 z-10">
+      <header className="glass rounded-[1.4rem] px-3 py-3 mb-4 z-10 max-w-2xl mx-auto w-full">
         {/* Row 1: identity + score */}
         <div className="flex items-center justify-between gap-2">
           {/* Left: photo + name */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             {(() => {
               const photo = localStorage.getItem("studentPhoto");
               return photo ? (
                 <img
                   src={photo}
                   alt="selfie"
-                  className="w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-xl object-cover border-2 border-primary/60 shadow-md shadow-primary/20"
+                  className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full object-cover border border-white/20"
                 />
               ) : (
-                <div className="w-10 h-10 shrink-0 rounded-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center">
+                <div className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-b from-[#bf5af2] to-[#7d3cff] text-white border border-white/20 flex items-center justify-center">
                   <FlaskConical className="w-5 h-5" />
                 </div>
               );
             })()}
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1 mb-0.5">
-                <img src="/logo.png" className="w-4 h-4 object-contain shrink-0" alt="Logo" />
-                <span className="text-[9px] text-primary font-bold uppercase tracking-widest truncate">Hi, Mr.Ahmed's Students</span>
-              </div>
-              <span className="font-bold text-sm sm:text-base text-white truncate leading-tight">{name}</span>
-              {grade && <span className="text-[10px] text-gray-400">{grade === "third_secondary" ? "تالتة ثانوي" : "تانية ثانوي"}</span>}
+              <span className="font-bold text-base text-white truncate leading-tight">{name}</span>
+              <span className="text-xs text-secondary-apple truncate">
+                {grade ? (grade === "third_secondary" ? "تالتة ثانوي" : "تانية ثانوي") : "Mr. Ahmed's Students"}
+              </span>
             </div>
           </div>
-          <div className="shrink-0">
-            <button onClick={logout} title="تسجيل الخروج" className="p-2 rounded-xl text-gray-500 hover:text-white hover:bg-white/10">
+          <div className="shrink-0 flex items-center gap-2">
+            <img src="/logo.png" className="w-8 h-8 rounded-[0.6rem] object-cover border border-white/15" alt="Logo" />
+            <button onClick={logout} title="تسجيل الخروج" className="btn-glass w-9 h-9">
               <LogOut className="w-4 h-4" />
             </button>
           </div>
@@ -495,17 +527,15 @@ export default function StudentDashboard() {
 
         {/* Row 2: secondary stats — only shown when there's something to show */}
         {(streak > 0 || (showAccuracy && totalAnswers > 0) || myRank > 0) && (
-          <div className="flex items-center gap-2 mt-2 flex-wrap">
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
             {streak > 0 && (
               <motion.div
                 key={streak}
                 initial={{ scale: 1.4, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-bold text-xs",
-                  streak === 3
-                    ? "bg-orange-500/20 border-orange-500/50 text-orange-400 animate-pulse"
-                    : "bg-orange-500/10 border-orange-500/20 text-orange-300"
+                  "glass-pill flex items-center gap-1 px-3 py-1 font-bold text-xs",
+                  streak === 3 ? "!bg-[#ff9f0a]/25 !border-[#ff9f0a]/50 text-[#ffb340] animate-pulse" : "text-[#ffb340]"
                 )}
               >
                 <span>🔥</span>
@@ -514,7 +544,7 @@ export default function StudentDashboard() {
             )}
             {showAccuracy && totalAnswers > 0 && (
               <div
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/5 font-bold text-xs"
+                className="glass-pill flex items-center gap-1 px-3 py-1 font-bold text-xs"
                 style={{ color: (() => {
                   const acc = Math.round((correctAnswersCount / totalAnswers) * 100);
                   return acc >= 80 ? '#4ade80' : acc >= 50 ? '#facc15' : '#f87171';
@@ -525,7 +555,7 @@ export default function StudentDashboard() {
               </div>
             )}
             {myRank > 0 && (
-              <div className="flex items-center gap-1 bg-primary/20 px-2.5 py-1.5 rounded-lg border border-primary/30 text-primary font-bold text-xs">
+              <div className="glass-pill flex items-center gap-1 px-3 py-1 text-[#64d2ff] font-bold text-xs">
                 <Atom className="w-3 h-3" />
                 <span>#{myRank}</span>
               </div>
@@ -535,15 +565,15 @@ export default function StudentDashboard() {
       </header>
 
       <section className="grid grid-cols-2 gap-3 max-w-2xl mx-auto w-full mb-5 z-10" dir="rtl">
-        <div className="rounded-2xl border border-primary/30 bg-primary/15 px-4 py-3 text-center shadow-lg shadow-primary/10">
-          <div className="text-xs sm:text-sm font-bold text-primary/80">إجمالي النقاط</div>
-          <div className="text-3xl sm:text-4xl font-black text-white mt-1">{score}</div>
-          <div className="text-[11px] text-primary/70">رصيد الحساب بالكامل</div>
+        <div className="glass rounded-[1.4rem] px-4 py-4 text-center">
+          <div className="text-xs sm:text-sm font-semibold text-secondary-apple">إجمالي النقاط</div>
+          <div className="text-4xl sm:text-5xl font-black tracking-tight text-white mt-1 tabular-nums">{score}</div>
+          <div className="mt-2 mx-auto h-1 w-10 rounded-full bg-[#0a84ff]" />
         </div>
-        <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/15 px-4 py-3 text-center shadow-lg shadow-yellow-400/10">
-          <div className="text-xs sm:text-sm font-bold text-yellow-300/90">نقاط الحصة الحالية</div>
-          <div className="text-3xl sm:text-4xl font-black text-white mt-1">{sessionScore}</div>
-          <div className="text-[11px] text-yellow-300/70">النقاط المكتسبة في هذه الحصة</div>
+        <div className="glass rounded-[1.4rem] px-4 py-4 text-center">
+          <div className="text-xs sm:text-sm font-semibold text-secondary-apple">نقاط الحصة</div>
+          <div className="text-4xl sm:text-5xl font-black tracking-tight text-white mt-1 tabular-nums">{sessionScore}</div>
+          <div className="mt-2 mx-auto h-1 w-10 rounded-full bg-[#ffd60a]" />
         </div>
       </section>
 
@@ -558,10 +588,10 @@ export default function StudentDashboard() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="bg-black/80 backdrop-blur-md text-white px-8 py-4 rounded-2xl inline-flex items-center gap-3 shadow-xl"
+                className="glass-pill text-white px-6 py-3 inline-flex items-center gap-3"
               >
-                <Clock className="w-6 h-6 animate-pulse text-yellow-400" />
-                <span className="text-xl font-bold">Waiting for teacher...</span>
+                <Clock className="w-5 h-5 animate-pulse text-[#ffd60a]" />
+                <span className="text-lg font-bold">Waiting for teacher...</span>
               </motion.div>
             )}
 
@@ -570,7 +600,7 @@ export default function StudentDashboard() {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-xl font-display font-medium text-primary/80 animate-pulse text-center max-w-xs"
+                className="mx-auto text-lg sm:text-xl font-bold tracking-tight text-white/80 animate-pulse text-center max-w-xs"
               >
                 {!teacherHasAnswer ? "WAITING FOR MR AHMED TO SET THE RIGHT ANSWER" : "Choose an Answer!"}
               </motion.div>
@@ -582,38 +612,46 @@ export default function StudentDashboard() {
                    <motion.div
                      initial={{ opacity: 0, scale: 0.8 }}
                      animate={{ opacity: 1, scale: 1 }}
-                     className="bg-gradient-to-br from-yellow-400 to-orange-500 p-8 rounded-[3rem] shadow-[0_0_50px_rgba(234,179,8,0.5)] border-4 border-white text-white text-center"
+                     className="w-full p-8 rounded-[2rem] border border-white/30 text-white text-center bg-[linear-gradient(160deg,rgba(255,214,10,0.85),rgba(255,159,10,0.75)_55%,rgba(255,94,98,0.7))] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.45)]"
                    >
-                     <Trophy className="w-20 h-20 mx-auto mb-4 drop-shadow-lg" />
-                     <h2 className="text-4xl font-black mb-2 uppercase tracking-tighter">Congratulations!</h2>
-                     <p className="text-2xl font-bold mb-4">YOU GOT THE DOUBLE!</p>
-                     <div className="text-6xl font-black bg-white/20 py-4 rounded-2xl border border-white/30">
+                     <Trophy className="w-16 h-16 mx-auto mb-4" strokeWidth={2} />
+                     <h2 className="text-4xl font-black mb-1 tracking-tight">Congratulations!</h2>
+                     <p className="text-xl font-bold mb-5 text-white/85">YOU GOT THE DOUBLE!</p>
+                     <div className="text-6xl font-black tracking-tight bg-white/20 py-4 rounded-2xl border border-white/30 tabular-nums">
                         {result.newScore} <span className="text-2xl">pts</span>
                      </div>
                    </motion.div>
                 ) : (
                   <motion.div
+                    key={`${questionId}:${result.correct}`}
                     initial={{ opacity: 0, scale: 0.5, rotate: -10 }}
                     animate={{
                       opacity: 1,
                       scale: 1,
                       rotate: 0,
-                      x: result.correct ? 0 : [0, -12, 12, -8, 8, 0],
+                      // Shake starts after the pop-in settles so it's clearly visible.
+                      x: result.correct ? 0 : [0, -22, 22, -18, 18, -10, 10, -4, 0],
                     }}
-                    transition={{ x: { duration: 0.4, delay: 0.1 } }}
+                    transition={{
+                      scale: { duration: 0.3 },
+                      rotate: { duration: 0.3 },
+                      x: { duration: 0.55, delay: 0.3, ease: "easeInOut" },
+                    }}
                     className={cn(
-                      "px-8 py-6 rounded-3xl shadow-2xl flex flex-col items-center gap-2 border-4",
-                      result.correct 
-                        ? "bg-green-100 border-green-400 text-green-700" 
-                        : "bg-red-100 border-red-400 text-red-700"
+                      "w-full px-8 py-7 rounded-[2rem] flex flex-col items-center gap-3 border text-white ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.3)]",
+                      result.correct
+                        ? "bg-[linear-gradient(180deg,rgba(48,209,88,0.55),rgba(48,209,88,0.25))] border-[#30d158]/50"
+                        : "bg-[linear-gradient(180deg,rgba(255,69,58,0.55),rgba(255,69,58,0.25))] border-[#ff453a]/50"
                     )}
                   >
-                    {result.correct ? (
-                      <Check className="w-16 h-16" />
-                    ) : (
-                      <X className="w-16 h-16" />
-                    )}
-                    <span className="text-3xl font-bold font-display">{result.message}</span>
+                    <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
+                      {result.correct ? (
+                        <Check className="w-9 h-9 text-[#30d158]" strokeWidth={3.5} />
+                      ) : (
+                        <X className="w-9 h-9 text-[#ff453a]" strokeWidth={3.5} />
+                      )}
+                    </div>
+                    <span className="text-2xl sm:text-3xl font-black tracking-tight text-center">{result.message}</span>
                   </motion.div>
                 )}
 
@@ -622,9 +660,9 @@ export default function StudentDashboard() {
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     onClick={handleRetry}
-                    className="mt-4 px-8 py-4 bg-primary text-white rounded-2xl font-bold text-xl shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                    className="btn-primary mt-1 px-8 text-lg"
                   >
-                    <RefreshCw className="w-6 h-6" />
+                    <RefreshCw className="w-5 h-5" />
                     اديني فرصة تانية
                   </motion.button>
                 )}
@@ -633,25 +671,25 @@ export default function StudentDashboard() {
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-6 bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 w-full shadow-2xl"
+                    className="glass-panel p-4 sm:p-5 w-full"
                   >
-                    <div className="flex items-center justify-center gap-3 mb-4">
-                      <Trophy className="w-6 h-6 text-yellow-400" />
-                      <h3 className="text-white text-xl font-bold">Class Leaderboard</h3>
+                    <div className="flex items-center justify-center gap-2 mb-3">
+                      <Trophy className="w-5 h-5 text-[#ffd60a]" />
+                      <h3 className="text-white text-lg font-black tracking-tight">Class Leaderboard</h3>
                     </div>
-                    <div className="space-y-3 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
+                    <div className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1 custom-scrollbar">
                       {leaderboard.map((student, idx) => (
-                        <div 
-                          key={student.id} 
+                        <div
+                          key={student.id}
                           className={cn(
-                            "flex justify-between items-center p-3 rounded-xl transition-all",
-                            String(student.id) === studentId 
-                              ? "bg-primary/20 text-white font-bold border border-primary/30 ring-2 ring-primary/20" 
-                              : "bg-white/5 text-white/70"
+                            "flex justify-between items-center px-3 py-2.5 rounded-xl border",
+                            String(student.id) === studentId
+                              ? "bg-[#0a84ff]/25 text-white font-bold border-[#0a84ff]/50"
+                              : "bg-white/[0.04] border-transparent text-white/75"
                           )}
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-6 h-6 rounded-full bg-black/20 flex items-center justify-center text-[10px] opacity-70">#{idx + 1}</span>
+                            <span className="w-6 text-center text-xs font-bold text-white/45 tabular-nums">{idx + 1}</span>
                            <div className="flex items-center gap-2">
                              <span>{student.name}</span>
                              {student.archivedAt && (
@@ -661,7 +699,7 @@ export default function StudentDashboard() {
                              )}
                            </div>
                           </div>
-                          <span className="font-mono text-primary">{student.score} pts</span>
+                          <span className="font-bold tabular-nums text-white">{student.score} <span className="text-xs text-tertiary-apple">pts</span></span>
                         </div>
                       ))}
                     </div>
@@ -689,9 +727,9 @@ export default function StudentDashboard() {
                 disabled={isDisabled}
                 onClick={() => handleAnswer(opt)}
                 className={cn(
-                  "h-20 sm:h-28 lg:h-32 text-3xl sm:text-4xl lg:text-5xl transition-all duration-300 w-full rounded-2xl sm:rounded-[2.5rem]",
-                  isSelected && "ring-4 sm:ring-8 ring-white ring-offset-2 sm:ring-offset-4 ring-offset-primary/20 scale-[1.02] sm:scale-[1.05] z-20 shadow-xl sm:shadow-2xl",
-                  isDisabled && !isSelected && "opacity-30 scale-95 grayscale",
+                  "h-20 sm:h-28 lg:h-32 text-3xl sm:text-4xl lg:text-5xl w-full rounded-[1.4rem] sm:rounded-[2rem] transition-[opacity,filter,background-color,border-color] duration-300",
+                  isSelected && "!bg-[linear-gradient(180deg,rgba(10,132,255,0.75),rgba(10,132,255,0.45))] !border-white/60 border-2 z-20",
+                  isDisabled && !isSelected && "opacity-30 grayscale",
                   isDisabled && isSelected && "opacity-100 grayscale-0"
                 )}
               />
@@ -710,7 +748,7 @@ export default function StudentDashboard() {
                 exit={{ opacity: 0, y: 20 }}
                 onClick={confirmAnswer}
                 disabled={submit.isPending}
-                className="w-full py-3 sm:py-4 bg-white text-black rounded-xl sm:rounded-2xl font-bold text-base sm:text-xl shadow-xl sm:shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
+                className="btn-light w-full text-base sm:text-xl"
               >
                 {submit.isPending ? "Sending..." : "Check your answer"} 
                 <Check className="w-5 h-5 sm:w-6 sm:h-6" />

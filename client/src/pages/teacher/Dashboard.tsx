@@ -200,30 +200,41 @@ export default function TeacherDashboard() {
       
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header Control Panel */}
-        <header className="bg-white/5 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/10 flex flex-col md:flex-row gap-6 items-center justify-between sticky top-4 z-50">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-primary/10 rounded-xl text-primary">
-              <FlaskConical className="w-8 h-8" />
+        {/* Compact control bar: stays pinned to the top while the student list scrolls. */}
+        <header className="glass-panel !rounded-[1.4rem] !bg-[rgba(20,20,26,0.94)] sticky top-3 z-50 p-3 sm:p-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-5">
+          {/* Identity + live status */}
+          <div className="flex items-center gap-3 min-w-0 xl:shrink-0">
+            <div className="w-11 h-11 shrink-0 rounded-[0.9rem] bg-gradient-to-b from-[#40a9ff] to-[#0a6cff] border border-white/20 flex items-center justify-center text-white">
+              <FlaskConical className="w-6 h-6" strokeWidth={2.2} />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-white">Chemistry Lab: Mr. Ahmed</h1>
-              <div className="flex items-center gap-4 text-sm font-medium">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <span className={cn("w-2 h-2 rounded-full", isAccepting ? "bg-green-500 animate-pulse" : "bg-red-500")} />
-                  {isAccepting ? "LIVE: Accepting Answers" : "PAUSED: Submissions Closed"}
-                </div>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black tracking-tight text-white truncate">Chemistry Lab: Mr. Ahmed</h1>
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border",
+                    isAccepting
+                      ? "bg-[#30d158]/15 border-[#30d158]/40 text-[#30d158]"
+                      : "bg-[#ff453a]/15 border-[#ff453a]/40 text-[#ff6961]"
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full", isAccepting ? "bg-[#30d158] animate-pulse" : "bg-[#ff453a]")} />
+                  {isAccepting ? "LIVE" : "PAUSED"}
+                </span>
+                <span className="text-[11px] font-semibold text-secondary-apple tabular-nums">
+                  {students.filter(s => s.lastAnswer).length}/{students.length} أجابوا
+                </span>
                 {students.length > 0 && students.every(s => s.lastAnswer) && (
-                  <div className="flex items-center gap-2 bg-green-500/20 px-3 py-1 rounded-lg border border-green-500/50 text-green-400 font-bold text-[11px]">
-                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-[#30d158] text-black">
                     ALL ANSWERED ✓
-                  </div>
+                  </span>
                 )}
               </div>
             </div>
           </div>
 
-            <div className="flex flex-col items-stretch gap-3">
-              {/* السؤال التالي — صف ثابت دايماً في نفس المكان */}
+          {/* Actions: one row; scrolls sideways on narrow screens instead of stacking tall */}
+          <div className="flex items-center gap-2 overflow-x-auto xl:overflow-visible xl:flex-wrap xl:justify-end flex-1 -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 onClick={() => {
                   apiRequest("POST", "/api/teacher/reset")
@@ -231,65 +242,40 @@ export default function TeacherDashboard() {
                       refetch();
                     });
                 }}
-                className="px-9 py-[18px] rounded-xl font-bold text-lg bg-blue-100 text-blue-700 hover:bg-blue-200 border-b-4 border-blue-200 flex items-center justify-center gap-2 transition-all shadow-md active:translate-y-0.5 w-full"
+                className="btn-primary !min-h-[2.75rem] h-11 !px-5 !text-base shrink-0 whitespace-nowrap"
               >
-                <RefreshCw className="w-6 h-6" />
+                <RefreshCw className="w-5 h-5" />
                 السؤال التالي
-              </button>
-
-              {/* باقي الأزرار الثانوية */}
-              <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                onClick={copyResults}
-                className="px-6 py-3 rounded-xl font-bold bg-zinc-900 text-white hover:bg-zinc-800 border-b-4 border-zinc-950 flex items-center gap-2 transition-all shadow-md active:translate-y-0.5"
-              >
-                <Copy className="w-5 h-5" />
-                نسخ النتائج
               </button>
               <button
                 onClick={() => toggleAccepting.mutate(!isAccepting)}
                 disabled={toggleAccepting.isPending}
                 className={cn(
-                  "px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all shadow-md active:translate-y-0.5",
-                  isAccepting 
-                    ? "bg-amber-100 text-amber-700 hover:bg-amber-200 border-b-4 border-amber-200" 
-                    : "bg-green-100 text-green-700 hover:bg-green-200 border-b-4 border-green-200"
+                  "btn-glass h-11 px-4 shrink-0 whitespace-nowrap",
+                  isAccepting
+                    ? "!bg-[#ff9f0a]/15 !border-[#ff9f0a]/40 !text-[#ffb340] hover:!bg-[#ff9f0a]/25"
+                    : "!bg-[#30d158]/15 !border-[#30d158]/40 !text-[#30d158] hover:!bg-[#30d158]/25"
                 )}
               >
-                {isAccepting ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-                {isAccepting ? "Start Quiz" : "Stop Quiz"}
+                {isAccepting ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                {isAccepting ? "Stop Quiz" : "Start Quiz"}
               </button>
               <button
-                onClick={() => {
-                  if(confirm("هل أنت متأكد؟ سيتم حذف جميع النقاط لكل الطلاب.")) reset.mutate();
-                }}
-                disabled={reset.isPending}
-                className="px-6 py-3 rounded-xl font-bold bg-white text-muted-foreground hover:bg-red-50 hover:text-red-600 transition-all border-2 border-transparent hover:border-red-100 flex items-center gap-2"
+                onClick={copyResults}
+                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap"
               >
-                <RefreshCw className="w-5 h-5" />
-                تصفير كل النقاط
+                <Copy className="w-4 h-4" />
+                نسخ النتائج
               </button>
-               <button
-                 onClick={() => {
-                   if (confirm("هل تريد إخفاء الطلاب من الحصة الحالية؟ الحسابات والنقاط ستظل محفوظة في قاعدة البيانات.")) {
-                     apiRequest("DELETE", "/api/students").then(() => refetch());
-                   }
-                 }}
-                 className="px-6 py-3 rounded-xl font-bold bg-red-100 text-red-700 hover:bg-red-200 border-b-4 border-red-200 flex items-center gap-2 transition-all shadow-md active:translate-y-0.5"
-               >
-                 <Trash2 className="w-5 h-5" />
-                 إخفاء طلاب الحصة
-               </button>
-              </div>
 
             <Dialog>
               <DialogTrigger asChild>
-                <button className="px-6 py-3 rounded-xl font-bold bg-zinc-900 text-white hover:bg-zinc-800 border-b-4 border-zinc-950 flex items-center gap-2 transition-all shadow-md active:translate-y-0.5">
-                  <Trophy className="w-5 h-5 text-yellow-400" />
+                <button className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap">
+                  <Trophy className="w-4 h-4 text-[#ffd60a]" />
                   تقرير النتائج
                 </button>
               </DialogTrigger>
-              <DialogContent className="bg-zinc-950 border-white/10 text-white max-w-3xl w-[95vw] rounded-[2rem] p-0 overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)]">
+              <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-3xl w-[95vw] rounded-[2rem] p-0 overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)]">
                 {/* Printable / screenshot area */}
                 <div ref={resultsRef} className="bg-[#0a0a0f]">
                   {/* Header */}
@@ -453,12 +439,12 @@ export default function TeacherDashboard() {
 
             <AlertDialog open={showEndReport} onOpenChange={setShowEndReport}>
               <AlertDialogTrigger asChild>
-                <button className="px-6 py-3 rounded-xl font-bold bg-zinc-900 text-white hover:bg-zinc-800 border-b-4 border-zinc-950 flex items-center gap-2 transition-all shadow-md active:translate-y-0.5">
-                  <LogOut className="w-5 h-5" />
+                <button className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap">
+                  <LogOut className="w-4 h-4" />
                   إنهاء الحصة
                 </button>
               </AlertDialogTrigger>
-              <AlertDialogContent className="bg-zinc-950 border-white/10 text-white rounded-3xl max-w-lg p-0 overflow-hidden">
+              <AlertDialogContent className="bg-[#1c1c1e] border-white/10 text-white rounded-3xl max-w-lg p-0 overflow-hidden">
                 <div className="relative px-6 pt-6 pb-4 text-center border-b border-white/5">
                   <div className="absolute inset-0 bg-gradient-to-b from-red-500/10 to-transparent pointer-events-none" />
                   <AlertDialogTitle className="relative text-xl font-black text-white flex items-center justify-center gap-2">
@@ -515,14 +501,14 @@ export default function TeacherDashboard() {
                 </div>
 
                 <div className="px-5 pb-2">
-                  <Button onClick={copyResults} className="w-full bg-zinc-800 hover:bg-zinc-700 rounded-2xl h-11 font-bold">
+                  <Button onClick={copyResults} className="w-full bg-white/10 hover:bg-white/15 rounded-2xl h-11 font-bold">
                     <Copy className="w-4 h-4 mr-2" />
                     نسخ النتائج
                   </Button>
                 </div>
 
                 <AlertDialogFooter className="gap-2 px-5 pb-5 pt-2 flex flex-row">
-                  <AlertDialogCancel className="flex-1 bg-zinc-800 border-white/5 hover:bg-zinc-700 text-white rounded-2xl h-11">إلغاء</AlertDialogCancel>
+                  <AlertDialogCancel className="flex-1 bg-white/10 border-white/10 hover:bg-white/15 text-white rounded-2xl h-11">إلغاء</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={confirmEndSession}
                     className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-bold h-11"
@@ -532,6 +518,30 @@ export default function TeacherDashboard() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+
+              {/* Destructive actions, visually separated */}
+              <span className="w-px h-7 bg-white/10 shrink-0 mx-1" aria-hidden="true" />
+              <button
+                onClick={() => {
+                  if(confirm("هل أنت متأكد؟ سيتم حذف جميع النقاط لكل الطلاب.")) reset.mutate();
+                }}
+                disabled={reset.isPending}
+                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+              >
+                <RefreshCw className="w-4 h-4" />
+                تصفير كل النقاط
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm("هل تريد إخفاء الطلاب من الحصة الحالية؟ الحسابات والنقاط ستظل محفوظة في قاعدة البيانات.")) {
+                    apiRequest("DELETE", "/api/students").then(() => refetch());
+                  }
+                }}
+                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+              >
+                <Trash2 className="w-4 h-4" />
+                إخفاء طلاب الحصة
+              </button>
           </div>
         </header>
 
@@ -539,9 +549,9 @@ export default function TeacherDashboard() {
 
           {/* Answer Key Section */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white/5 backdrop-blur-md rounded-3xl p-6 shadow-lg border border-white/10">
+            <div className="glass-panel p-6">
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-white">
-                <CheckCircle className="w-5 h-5 text-primary" />
+                <CheckCircle className="w-5 h-5 text-[#0a84ff]" />
                 Set Correct Answer
               </h2>
               <div className="grid grid-cols-2 gap-4 mb-6">
@@ -553,7 +563,7 @@ export default function TeacherDashboard() {
                     selected={correctAnswer === opt}
                     className={cn(
                       "h-24 text-2xl transition-all",
-                      correctAnswer === opt && "ring-4 ring-primary/40 ring-offset-2 ring-offset-[#090b14] border-primary"
+                      correctAnswer === opt && "!bg-[linear-gradient(180deg,rgba(10,132,255,0.75),rgba(10,132,255,0.45))] !border-white/60 border-2"
                     )}
                     onClick={() => apiRequest("POST", "/api/teacher/answer", { answer: opt, customChoices })}
                   />
@@ -561,31 +571,31 @@ export default function TeacherDashboard() {
               </div>
 
               <div className="space-y-4 pt-4 border-t border-white/10">
-                <h3 className="text-sm font-bold text-white mb-2">خيارات مخصصة (مثال: نعم,لا)</h3>
+                <h3 className="text-sm font-bold text-secondary-apple mb-2">خيارات مخصصة (مثال: نعم,لا)</h3>
                 <div className="flex gap-2">
                   <Input 
                     placeholder="فصل الخيارات بفاصلة..." 
                     value={customInput}
                     onChange={(e) => setCustomInput(e.target.value)}
-                    className="bg-white/5 border-white/10 text-white"
+                    className="field !h-11 !text-base"
                   />
-                  <Button onClick={handleSetCustomChoices}>تحديث</Button>
+                  <button onClick={handleSetCustomChoices} className="btn-primary !min-h-[2.75rem] h-11 !px-4 !text-base shrink-0">تحديث</button>
                 </div>
               </div>
             </div>
 
-            <div className="bg-primary/5 rounded-3xl p-6 border border-primary/10">
-              <h3 className="font-bold text-primary mb-2 flex items-center gap-2">
-                <Microscope className="w-5 h-5" />
+            <div className="glass-panel p-6">
+              <h3 className="font-bold text-white mb-3 flex items-center gap-2">
+                <Microscope className="w-5 h-5 text-[#64d2ff]" />
                 Lab Stats
               </h3>
               <div className="space-y-2 text-sm font-medium text-foreground/80">
                 <div className="flex justify-between">
-                  <span className="text-white">Total Students</span>
+                  <span className="text-secondary-apple">Total Students</span>
                   <span className="font-bold text-white">{students.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white">Responses</span>
+                  <span className="text-secondary-apple">Responses</span>
                   <span className="font-bold text-white">
                     {students.filter(s => s.lastAnswer).length} / {students.length}
                   </span>
@@ -596,14 +606,14 @@ export default function TeacherDashboard() {
                     className={cn(
                       "w-full flex items-center justify-between px-4 py-3 rounded-xl font-bold text-sm transition-all border-2",
                       showAccuracy
-                        ? "bg-green-500/20 border-green-500/50 text-green-400 hover:bg-green-500/30"
+                        ? "bg-[#30d158]/15 border-[#30d158]/40 text-[#30d158] hover:bg-[#30d158]/20"
                         : "bg-white/5 border-white/10 text-white/50 hover:bg-white/10"
                     )}
                   >
                     <span>إظهار الدقة % للطلاب</span>
                     <span className={cn(
                       "w-10 h-5 rounded-full relative transition-all",
-                      showAccuracy ? "bg-green-500" : "bg-white/20"
+                      showAccuracy ? "bg-[#30d158]" : "bg-white/20"
                     )}>
                       <span className={cn(
                         "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all",
@@ -618,19 +628,19 @@ export default function TeacherDashboard() {
 
           {/* Students Grid */}
           <div className="lg:col-span-8">
-            <div className="bg-white/5 backdrop-blur-sm rounded-3xl p-6 min-h-[500px] border border-white/10">
+            <div className="glass-panel p-6 min-h-[500px]">
               <h2 className="text-xl font-bold mb-6 text-white text-right">قائمة الطلاب والنتائج</h2>
               
               <div className="overflow-x-auto mb-8">
                 <table className="w-full text-right border-collapse">
                   <thead>
                     <tr className="border-b border-white/10">
-                      <th className="p-3 text-gray-400">اسم الطالب</th>
-                      <th className="p-3 text-gray-400">الحالة</th>
-                      <th className="p-3 text-gray-400">النتيجة</th>
-                      {showAccuracy && <th className="p-3 text-gray-400 text-center">الدقة</th>}
-                      <th className="p-3 text-gray-400 text-center">النقاط</th>
-                       <th className="p-3 text-gray-400 text-center">إخفاء من الحصة</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple">اسم الطالب</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple">الحالة</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple">النتيجة</th>
+                      {showAccuracy && <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple text-center">الدقة</th>}
+                      <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple text-center">النقاط</th>
+                       <th className="p-3 text-xs font-semibold uppercase tracking-wide text-tertiary-apple text-center">إخفاء من الحصة</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -644,9 +654,9 @@ export default function TeacherDashboard() {
                         <td className="p-3">
                           {student.lastAnswer ? (
                             <div className="flex flex-col">
-                              <span className="text-blue-400 font-medium">تمت الإجابة ({student.lastAnswer})</span>
+                              <span className="text-[#64d2ff] font-medium">تمت الإجابة ({student.lastAnswer})</span>
                               {student.responseTime && (
-                                <span className="text-[12px] text-yellow-400 font-mono bg-yellow-400/10 px-1 rounded">Time: {student.responseTime}s</span>
+                                <span className="mt-0.5 w-fit text-[11px] text-[#ffd60a] tabular-nums bg-[#ffd60a]/10 px-1.5 rounded-md">Time: {student.responseTime}s</span>
                               )}
                             </div>
                           ) : (
@@ -654,8 +664,8 @@ export default function TeacherDashboard() {
                           )}
                         </td>
                         <td className="p-3">
-                          {student.isCorrect === true && <span className="text-green-400 font-bold">✓ صح</span>}
-                          {student.isCorrect === false && <span className="text-red-400 font-bold">✗ خطأ</span>}
+                          {student.isCorrect === true && <span className="text-[#30d158] font-bold">✓ صح</span>}
+                          {student.isCorrect === false && <span className="text-[#ff6961] font-bold">✗ خطأ</span>}
                           {student.isCorrect === null && student.lastAnswer && <span className="text-amber-400 font-medium">قيد الانتظار</span>}
                           {!student.lastAnswer && <span className="text-gray-300">-</span>}
                         </td>
@@ -670,7 +680,7 @@ export default function TeacherDashboard() {
                             )}
                           </td>
                         )}
-                        <td className="p-3 text-center font-mono font-bold text-primary cursor-pointer hover:underline" onClick={() => {
+                        <td className="p-3 text-center font-bold tabular-nums text-white cursor-pointer" onClick={() => {
                           setSelectedStudentId(student.id);
                           setPointAdjustValue("0");
                         }}>
@@ -681,12 +691,12 @@ export default function TeacherDashboard() {
                                 setSelectedStudentId(student.id);
                                 setPointAdjustValue("1");
                               }}
-                              className="p-1 text-primary hover:bg-primary/10 rounded-full transition-colors"
+                              className="p-1 text-[#0a84ff] hover:bg-[#0a84ff]/15 rounded-full"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
                             <span 
-                              className="cursor-pointer hover:underline underline-offset-4 text-primary"
+                              className="cursor-pointer hover:underline underline-offset-4 text-white"
                               onClick={() => {
                                 setSelectedStudentId(student.id);
                                 setPointAdjustValue("0");
@@ -703,7 +713,7 @@ export default function TeacherDashboard() {
                                 apiRequest("DELETE", `/api/students/${student.id}`).then(() => refetch());
                               }
                             }}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-2 text-[#ff6961] hover:bg-[#ff453a]/15 rounded-lg"
                             title="إخفاء الطالب من الحصة مع الاحتفاظ بالحساب والنقاط"
                           >
                             <Trash2 className="w-5 h-5" />
@@ -732,17 +742,17 @@ export default function TeacherDashboard() {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.8 }}
                         className={cn(
-                          "relative p-4 rounded-2xl border-2 transition-all flex flex-col items-center text-center gap-2 shadow-sm bg-white/5 border-white/10",
+                          "relative p-4 rounded-[1.2rem] border flex flex-col items-center text-center gap-2 bg-white/[0.05] border-white/10",
                           student.lastAnswer 
                             ? student.isCorrect === true
-                              ? "border-green-400 bg-green-500/10 shadow-green-500/20" 
+                              ? "!border-[#30d158]/60 !bg-[#30d158]/12" 
                               : student.isCorrect === false
-                                ? "border-red-400 bg-red-500/10 shadow-red-500/20"
-                                : "border-amber-400 bg-amber-500/10 shadow-amber-500/20"
-                            : "border-transparent hover:border-white/20"
+                                ? "!border-[#ff453a]/60 !bg-[#ff453a]/12"
+                                : "!border-[#ffd60a]/60 !bg-[#ffd60a]/10"
+                            : "hover:border-white/20"
                         )}
                       >
-                        <div className="w-14 h-14 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center font-bold text-lg text-primary mb-1 border-2 border-white/10">
+                        <div className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-b from-white/20 to-white/5 flex items-center justify-center font-bold text-lg text-white mb-1 border border-white/15">
                           {photos[student.id] ? (
                             <img src={photos[student.id]} alt={student.name} className="w-full h-full object-cover" />
                           ) : (
@@ -752,16 +762,16 @@ export default function TeacherDashboard() {
                         <div className="font-bold truncate w-full text-white" title={student.name}>
                           {student.name}
                         </div>
-                        <div className="text-sm font-mono bg-white/10 text-white px-2 py-1 rounded-md w-full">
+                        <div className="text-sm font-bold tabular-nums bg-white/10 text-white px-2 py-1 rounded-lg w-full">
                           Score: {student.score}
                         </div>
                         
                         {/* Status Badge */}
                         {student.lastAnswer && (
                           <div className={cn(
-                            "absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold shadow-sm text-sm border-2 border-white",
-                            student.isCorrect === true ? "bg-green-500" : 
-                            student.isCorrect === false ? "bg-red-500" : "bg-amber-400"
+                            "absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm border-2 border-[#1c1c1e]",
+                            student.isCorrect === true ? "bg-[#30d158]" : 
+                            student.isCorrect === false ? "bg-[#ff453a]" : "bg-[#ff9f0a]"
                           )}>
                             {student.lastAnswer}
                           </div>
@@ -776,7 +786,7 @@ export default function TeacherDashboard() {
         </main>
         
         <Dialog open={selectedStudentId !== null} onOpenChange={(open) => !open && setSelectedStudentId(null)}>
-          <DialogContent className="bg-zinc-900 border-white/10 text-white max-w-sm rounded-3xl">
+          <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-sm rounded-3xl">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold text-center text-white">تعديل النقاط للطالب</DialogTitle>
               <DialogDescription className="text-center text-gray-400">

@@ -174,7 +174,7 @@ export default function HostDashboard() {
 
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
-        <header className="bg-zinc-900/80 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/10 flex flex-col md:flex-row gap-6 items-center justify-between sticky top-4 z-50">
+        <header className="glass-panel p-6 flex flex-col md:flex-row gap-6 items-center justify-between sticky top-4 z-50">
           <div className="flex items-center gap-4">
             <div className="p-3 bg-blue-500/10 rounded-xl text-blue-500">
               <ShieldCheck className="w-8 h-8" />
@@ -226,7 +226,7 @@ export default function HostDashboard() {
         </div>
 
         {/* Registered Emails Panel */}
-        <div className="bg-zinc-900/80 backdrop-blur-md rounded-3xl p-6 border border-white/10 shadow-lg">
+        <div className="glass-panel p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2 text-white font-bold text-lg">
               <Mail className="w-5 h-5 text-purple-400" />
@@ -266,7 +266,7 @@ export default function HostDashboard() {
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-zinc-900/80 backdrop-blur-md rounded-3xl p-6 shadow-lg border border-white/10">
+            <div className="glass-panel p-6">
               <h2 className="text-xl font-bold mb-4 text-white">Current Answer Key</h2>
               <div className="text-4xl font-bold text-center p-8 bg-white/5 rounded-2xl border border-white/10 text-primary">
                 {correctAnswer || "Not Set"}
@@ -294,7 +294,7 @@ export default function HostDashboard() {
           </div>
 
           <div className="lg:col-span-8">
-            <div className="bg-zinc-900/80 backdrop-blur-sm rounded-3xl p-6 min-h-[500px] border border-white/10">
+            <div className="glass-panel p-6 min-h-[500px]">
               <h2 className="text-xl font-bold mb-6 text-white text-right">قائمة الطلاب والنتائج (عرض فقط)</h2>
               <div className="overflow-x-auto mb-8">
                 <table className="w-full text-right border-collapse">

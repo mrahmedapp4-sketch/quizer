@@ -12,24 +12,26 @@ interface BigButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
   selected?: boolean;
 }
 
-export function BigButton({ 
-  className, 
-  variant = "primary", 
-  size = "lg", 
+export function BigButton({
+  className,
+  variant = "primary",
+  size = "lg",
   label,
   sublabel,
   icon,
   selected = false,
-  ...props 
+  ...props
 }: BigButtonProps) {
-  const baseStyles = "relative overflow-hidden rounded-3xl font-bold transition-all duration-300 flex flex-col items-center justify-center gap-3 group border-b-[6px] active:border-b-0 active:translate-y-1.5 shadow-2xl";
-    
+  const baseStyles =
+    "relative overflow-hidden rounded-3xl font-bold flex flex-col items-center justify-center gap-3 group text-white border border-white/10 ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed";
+
+  // Glass tinted with the Apple system colours.
   const variants = {
-    primary: "bg-primary text-primary-foreground border-primary/50 hover:bg-primary/95 hover:shadow-primary/30",
-    secondary: "bg-secondary text-secondary-foreground border-secondary/50 hover:bg-secondary/95 hover:shadow-secondary/30",
-    accent: "bg-accent text-accent-foreground border-accent/50 hover:bg-accent/95 hover:shadow-accent/30",
-    destructive: "bg-destructive text-destructive-foreground border-destructive/50 hover:bg-destructive/95 hover:shadow-destructive/30",
-    outline: "bg-background text-foreground border-muted-foreground/20 hover:bg-muted/50 hover:border-muted-foreground/40",
+    primary: "bg-[linear-gradient(180deg,rgba(10,132,255,0.55),rgba(10,132,255,0.28))]",
+    secondary: "bg-[linear-gradient(180deg,rgba(191,90,242,0.5),rgba(191,90,242,0.24))]",
+    accent: "bg-[linear-gradient(180deg,rgba(255,159,10,0.5),rgba(255,159,10,0.24))]",
+    destructive: "bg-[linear-gradient(180deg,rgba(255,69,58,0.55),rgba(255,69,58,0.26))]",
+    outline: "bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(255,255,255,0.04))] hover:bg-[linear-gradient(180deg,rgba(255,255,255,0.14),rgba(255,255,255,0.06))]",
   };
 
   const sizes = {
@@ -39,22 +41,23 @@ export function BigButton({
 
   return (
     <motion.button
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
+      whileHover={props.disabled ? undefined : { scale: 1.02 }}
+      whileTap={props.disabled ? undefined : { scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 500, damping: 30 }}
       className={cn(baseStyles, variants[variant as keyof typeof variants], sizes[size as keyof typeof sizes], className)}
       {...props}
     >
       {selected && (
-        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-          <Check className="h-4 w-4" strokeWidth={3} />
+        <span className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0a84ff]">
+          <Check className="h-4 w-4" strokeWidth={3.5} />
         </span>
       )}
-      {icon && <span className="text-3xl mb-2">{icon}</span>}
-      <span className={cn("font-display", size === "xl" ? "text-3xl md:text-4xl" : "text-xl")}>
+      {icon && <span className="text-3xl mb-1 opacity-95">{icon}</span>}
+      <span className={cn("font-black tracking-tight", size === "xl" ? "text-3xl md:text-4xl" : "text-xl")}>
         {label}
       </span>
       {sublabel && (
-        <span className="text-sm opacity-80 font-medium font-body">{sublabel}</span>
+        <span className="text-sm font-medium text-white/65">{sublabel}</span>
       )}
     </motion.button>
   );

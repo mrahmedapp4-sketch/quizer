@@ -31,6 +31,25 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+// All sounds go through one output chain: a boost gain, then a limiter, so
+// they can be played loud without clipping/crackling on phone speakers.
+const MASTER_BOOST = 2.2;
+let output: AudioNode | null = null;
+function getOutput(c: AudioContext): AudioNode {
+  if (output) return output;
+  const boost = c.createGain();
+  boost.gain.value = MASTER_BOOST;
+  const limiter = c.createDynamicsCompressor();
+  limiter.threshold.value = -3;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.1;
+  boost.connect(limiter).connect(c.destination);
+  output = boost;
+  return output;
+}
+
 export function onSoundProgress(cb: (loaded: number, total: number) => void) {
   listeners.add(cb);
   cb(loaded, TOTAL_SOUNDS);
@@ -72,7 +91,7 @@ export function unlockAudio() {
 
 let lastIndex: Record<string, number> = {};
 
-function play(kind: keyof typeof FILES, volume = 0.8) {
+function play(kind: keyof typeof FILES, volume = 1) {
   const c = getCtx();
   const list = buffers[kind];
   if (!c || !list.length) return;
@@ -85,7 +104,7 @@ function play(kind: keyof typeof FILES, volume = 0.8) {
   const gain = c.createGain();
   gain.gain.value = volume;
   src.buffer = list[i];
-  src.connect(gain).connect(c.destination);
+  src.connect(gain).connect(getOutput(c));
   src.start();
 }
 
@@ -97,4 +116,44 @@ export function playWrong() {
 }
 export function playStreak() {
   play("streak");
+}
+
+/**
+ * Short rising fanfare for taking 1st place. Synthesised (no file to fetch),
+ * so it is always available and clearly different from correct/streak.
+ */
+export function playFirstPlace(volume = 0.8) {
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === "suspended") void c.resume().catch(() => {});
+  const t0 = c.currentTime + 0.05;
+  const master = c.createGain();
+  master.gain.value = volume;
+  master.connect(getOutput(c));
+  // C5 E5 G5 then a held C6.
+  const notes: [number, number, number][] = [
+    [523.25, 0, 0.12],
+    [659.25, 0.12, 0.12],
+    [783.99, 0.24, 0.12],
+    [1046.5, 0.36, 0.55],
+  ];
+  for (const [freq, at, dur] of notes) {
+    for (const [type, detune, level] of [
+      ["triangle", 0, 0.6],
+      ["square", 4, 0.12],
+    ] as const) {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.detune.value = detune;
+      const start = t0 + at;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(level, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g).connect(master);
+      osc.start(start);
+      osc.stop(start + dur + 0.05);
+    }
+  }
 }

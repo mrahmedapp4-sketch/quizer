@@ -4,7 +4,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Ultra-lightweight CSS for low-end CPUs (2.0 GHz) */
+/* Ultra-lightweight CSS for low-end CPUs (2.0 GHz).
+   No backdrop-filter / big blurred shadows anywhere: the "glass" look below is
+   faked with translucent gradients + hairline highlights over a static
+   background, which looks the same here and costs almost nothing to paint. */
 * {
   text-shadow: none !important;
   box-shadow: none !important;
@@ -14,26 +17,27 @@
 
 :root {
   color-scheme: dark;
-  --background: 234 32% 6%;
-  --foreground: 210 40% 98%;
-  --card: 232 30% 11%;
-  --card-foreground: 210 40% 98%;
-  --popover: 232 30% 11%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 224 90% 64%;
+  /* Apple dark-mode system palette */
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  --card: 240 6% 10%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 6% 11%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 211 100% 52%;        /* systemBlue #0A84FF */
   --primary-foreground: 0 0% 100%;
-  --secondary: 265 62% 45%;
+  --secondary: 280 68% 60%;       /* systemPurple #BF5AF2 */
   --secondary-foreground: 0 0% 100%;
-  --muted: 232 22% 18%;
-  --muted-foreground: 220 14% 68%;
-  --accent: 20 92% 67%;
-  --accent-foreground: 234 32% 8%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 225 22% 25%;
-  --input: 225 22% 25%;
-  --ring: 224 90% 64%;
-  --radius: 0.75rem;
+  --muted: 240 5% 17%;
+  --muted-foreground: 240 5% 64%;
+  --accent: 35 100% 52%;          /* systemOrange #FF9F0A */
+  --accent-foreground: 240 10% 4%;
+  --destructive: 3 100% 61%;      /* systemRed #FF453A */
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 5% 20%;
+  --input: 240 5% 22%;
+  --ring: 211 100% 52%;
+  --radius: 1rem;
   --font-display: 'IBM Plex Sans Arabic', sans-serif;
   --font-body: 'IBM Plex Sans Arabic', sans-serif;
 }
@@ -63,10 +67,6 @@
 @layer base {
   * {
     font-family: 'IBM Plex Sans Arabic', sans-serif !important;
-    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
-                border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
-                color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.2s ease !important;
     user-select: none !important;
     -webkit-user-select: none !important;
     -moz-user-select: none !important;
@@ -78,16 +78,209 @@
     -webkit-user-select: text !important;
   }
 
+  /* Colour transitions only on things you interact with. The old rule put a
+     `transform` transition on every element, which smeared every framer-motion
+     animation (pop-ins, the wrong-answer shake) and cost paint time. */
+  button, a, input, textarea, select, [role="tab"], [role="button"] {
+    transition-property: background-color, border-color, color, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-family: var(--font-body) !important;
     overflow-x: hidden;
-    background-color: #080a13;
+    background-color: #050507;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.35);
   }
 }
 
-.glass-panel {
-  @apply bg-card/50 border-border/50 backdrop-blur-xl shadow-2xl;
+/* ───────────── Glass system (Apple-style, blur-free) ─────────────
+   Layers: translucent top-lit gradient fill + 1px border + a bright hairline
+   on the top edge (inset, zero-blur shadow: essentially free to paint). */
+
+@layer components {
+  .glass,
+  .glass-panel {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.035) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  }
+
+  /* Main surfaces: a touch darker so text stays crisp over bright areas. */
+  .glass-panel {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.025) 60%),
+      rgba(18, 18, 24, 0.62);
+    border-radius: 1.75rem;
+  }
+
+  .glass-subtle {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    border-radius: 9999px;
+  }
+
+  /* Segmented control (iOS-style) */
+  .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .segmented > button {
+    border-radius: 10px;
+    padding: 0.6rem 0.5rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .segmented > button:hover {
+    color: #fff;
+  }
+  .segmented > button[data-active="true"] {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+
+  /* Text field */
+  .field {
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 1.1rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 1.05rem;
+    outline: none;
+  }
+  .field::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+  }
+  .field:focus {
+    border-color: hsl(var(--primary));
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Buttons */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+    padding: 0 1.5rem;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: #fff;
+    background: linear-gradient(180deg, #2f97ff 0%, #0a84ff 55%, #0071e3 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+    padding: 0 1.5rem;
+    border-radius: 14px;
+    font-weight: 800;
+    color: #0b0b0f;
+    background: linear-gradient(180deg, #ffffff 0%, #e9e9ee 100%);
+  }
+  .btn-light:active {
+    transform: scale(0.98);
+  }
+
+  .btn-glass {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 12px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .btn-glass:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+
+  .icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  }
+
+  .text-secondary-apple {
+    color: rgba(235, 235, 245, 0.6);
+  }
+  .text-tertiary-apple {
+    color: rgba(235, 235, 245, 0.35);
+  }
+
+  .back-btn {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .back-btn:hover {
+    background: rgba(255, 255, 255, 0.13);
+    color: #fff;
+  }
+  @media (min-width: 768px) {
+    .back-btn {
+      top: 2rem;
+      left: 2rem;
+    }
+  }
 }
 
 .card-container {

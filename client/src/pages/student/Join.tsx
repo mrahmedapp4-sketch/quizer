@@ -3,8 +3,6 @@ import { ArrowLeft, Eye, EyeOff, FlaskConical, GraduationCap, LogIn, ShieldCheck
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
 type Grade = "second_secondary" | "third_secondary";
@@ -101,73 +99,77 @@ export default function StudentJoin() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" dir="rtl">
       <AnimatedBackground />
-      <Link href="/" className="absolute top-4 left-4 md:top-8 md:left-8 p-2 rounded-full hover:bg-black/10 transition-colors z-20">
-        <ArrowLeft className="w-6 h-6 text-foreground/70" />
+      <Link href="/" className="back-btn" aria-label="رجوع">
+        <ArrowLeft className="w-5 h-5" />
       </Link>
 
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 w-full max-w-md bg-zinc-950/90 rounded-[2rem] p-5 sm:p-8 shadow-2xl border border-white/10"
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="glass-panel relative z-10 w-full max-w-md p-6 sm:p-8"
       >
-        <div className="text-center mb-6">
-          <div className="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center mx-auto text-primary mb-4">
-            <FlaskConical className="w-9 h-9" />
+        <div className="text-center mb-7">
+          <div className="w-16 h-16 rounded-[1.2rem] bg-gradient-to-b from-[#bf5af2] to-[#7d3cff] border border-white/20 flex items-center justify-center mx-auto text-white mb-5">
+            <FlaskConical className="w-8 h-8" strokeWidth={2.2} />
           </div>
-          <h1 className="text-3xl font-black text-white">حساب الطالب</h1>
-          <p className="text-gray-400 mt-2">نقطك بتفضل محفوظة وتكمل من أي جهاز</p>
+          <h1 className="text-3xl font-black tracking-tight text-white">حساب الطالب</h1>
+          <p className="text-secondary-apple mt-2">نقطك بتفضل محفوظة وتكمل من أي جهاز</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-1 bg-white/5 rounded-2xl mb-6">
+        <div className="segmented mb-6">
           <button
             type="button"
+            data-active={mode === "login"}
             onClick={() => switchMode("login")}
-            className={`rounded-xl py-3 font-bold flex items-center justify-center gap-2 transition-colors ${mode === "login" ? "bg-primary text-white" : "text-gray-400 hover:text-white"}`}
+            className="flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4" /> تسجيل الدخول
           </button>
           <button
             type="button"
+            data-active={mode === "register"}
             onClick={() => switchMode("register")}
-            className={`rounded-xl py-3 font-bold flex items-center justify-center gap-2 transition-colors ${mode === "register" ? "bg-primary text-white" : "text-gray-400 hover:text-white"}`}
+            className="flex items-center justify-center gap-2"
           >
             <UserPlus className="w-4 h-4" /> إنشاء حساب
           </button>
         </div>
 
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3">
           {mode === "register" && (
-            <Input
+            <input
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="الاسم الظاهر للطلاب"
-              className="h-14 bg-white/5 border-white/10 text-white text-right rounded-2xl text-lg"
+              className="field text-right"
               maxLength={80}
             />
           )}
 
-          <Input
+          <input
             value={username}
             onChange={(event) => setUsername(event.target.value.replace(/\s/g, ""))}
             placeholder="اسم المستخدم بالإنجليزية"
-            className="h-14 bg-white/5 border-white/10 text-white text-left rounded-2xl text-lg"
+            className="field text-left"
             dir="ltr"
             maxLength={30}
             autoComplete="username"
           />
 
           {mode === "register" && (
-            <div>
-              <label className="text-sm text-gray-400 mb-2 block">أنت في الصف</label>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="pt-1">
+              <label className="text-sm text-secondary-apple mb-2 block">أنت في الصف</label>
+              <div className="segmented">
                 {(Object.keys(gradeLabels) as Grade[]).map((option) => (
                   <button
                     type="button"
                     key={option}
+                    data-active={grade === option}
                     onClick={() => setGrade(option)}
-                    className={`rounded-2xl border py-3 font-bold transition-colors ${grade === option ? "border-primary bg-primary/20 text-primary" : "border-white/10 bg-white/5 text-gray-400 hover:text-white"}`}
+                    className="flex items-center justify-center gap-2 !py-3"
                   >
-                    <GraduationCap className="w-5 h-5 mx-auto mb-1" />
+                    <GraduationCap className="w-4 h-4" />
                     {gradeLabels[option]}
                   </button>
                 ))}
@@ -176,39 +178,44 @@ export default function StudentJoin() {
           )}
 
           <div className="relative">
-            <Input
+            <input
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="كلمة المرور (6 أحرف على الأقل)"
               type={showPassword ? "text" : "password"}
-              className="h-14 bg-white/5 border-white/10 text-white text-left rounded-2xl text-lg pl-12"
+              className="field text-left pl-12"
               dir="ltr"
               autoComplete={mode === "register" ? "new-password" : "current-password"}
             />
-            <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute left-4 top-4 text-gray-400 hover:text-white">
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
 
           {mode === "register" && (
-            <Input
+            <input
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder="تأكيد كلمة المرور"
               type={showPassword ? "text" : "password"}
-              className="h-14 bg-white/5 border-white/10 text-white text-left rounded-2xl text-lg"
+              className="field text-left"
               dir="ltr"
               autoComplete="new-password"
             />
           )}
 
-          <Button type="submit" disabled={isLoading} className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg">
+          <button type="submit" disabled={isLoading} className="btn-primary w-full !mt-5">
             {isLoading ? "جاري التحميل..." : mode === "register" ? "إنشاء الحساب والبدء" : "دخول إلى الكويز"}
-          </Button>
+          </button>
         </form>
 
-        <div className="mt-6 flex gap-2 items-start text-xs text-gray-400 bg-primary/10 border border-primary/20 rounded-2xl p-3 leading-relaxed">
-          <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+        <div className="mt-6 flex gap-2 items-start text-xs text-secondary-apple glass-subtle rounded-2xl p-3 leading-relaxed">
+          <ShieldCheck className="w-5 h-5 text-[#0a84ff] shrink-0" />
           <span>تسجيل الدخول يفضل محفوظاً على هذا الجهاز، وتقدر تستخدم نفس الحساب على أجهزة تانية في نفس الوقت.</span>
         </div>
       </motion.div>

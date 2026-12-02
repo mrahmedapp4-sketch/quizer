@@ -1,130 +1,97 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { GraduationCap, FlaskConical, ShieldCheck, Trophy } from "lucide-react";
+import { ChevronLeft, FlaskConical, GraduationCap, ShieldCheck, Trophy } from "lucide-react";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
-import { BigButton } from "@/components/BigButton";
+
+const entries = [
+  {
+    href: "/student/join",
+    title: "أنا طالب",
+    subtitle: "سجّل دخولك وانضم للكويز",
+    icon: FlaskConical,
+    tile: "from-[#bf5af2] to-[#7d3cff]",
+  },
+  {
+    href: "/teacher/login",
+    title: "أنا معلم",
+    subtitle: "ابدأ الأسئلة وتابع الإجابات",
+    icon: GraduationCap,
+    tile: "from-[#40a9ff] to-[#0a6cff]",
+  },
+  {
+    href: "/host/login",
+    title: "أنا المضيف",
+    subtitle: "راقب حالة الكويز مباشرة",
+    icon: ShieldCheck,
+    tile: "from-[#ffb340] to-[#ff7a0a]",
+    testId: "link-host-login",
+  },
+  {
+    href: "/leaderboard",
+    title: "لوحة المتصدرين",
+    subtitle: "ترتيب الطلاب والنقاط",
+    icon: Trophy,
+    tile: "from-[#ffd60a] to-[#ff9f0a]",
+  },
+];
 
 export default function Landing() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 md:p-8 relative overflow-hidden" dir="rtl">
+    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-10 relative overflow-hidden" dir="rtl">
       <AnimatedBackground />
 
-      <main className="relative z-10 w-full max-w-[1440px] overflow-hidden rounded-[2rem] border border-white/15 bg-[#090b14]/75 px-4 py-5 sm:px-7 sm:py-7 md:px-12 md:py-8">
-        <div className="mb-10 flex items-center justify-between gap-4 border-b border-white/10 pb-5" dir="rtl">
-          <Link href="/" className="flex items-center gap-3">
-            <img src="/logo.png" alt="مستر أحمد" className="h-12 w-12 rounded-2xl border border-white/20 object-cover" />
-            <div className="text-right">
-              <p className="text-lg font-black tracking-tight text-white">Mr. Ahmed</p>
-              <p className="text-xs font-medium text-white/50">منصة الكويز التفاعلية</p>
-            </div>
-          </Link>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
+      <main className="relative z-10 w-full max-w-5xl">
+        <motion.header
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-10 text-center"
+          className="mb-12 sm:mb-16 text-center"
         >
-          <h1 className="mx-auto mb-4 max-w-4xl text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl md:text-7xl">
-            مرحباً بكم في
-            <span className="block bg-gradient-to-l from-[#7f8cff] via-[#d47ba4] to-[#ff9b78] bg-clip-text text-transparent">
-              كويز مستر أحمد
+          <img
+            src="/logo.png"
+            alt="مستر أحمد"
+            className="mx-auto mb-7 h-20 w-20 sm:h-24 sm:w-24 rounded-[1.6rem] object-cover border border-white/15"
+          />
+          <p className="mb-3 text-sm sm:text-base font-semibold text-secondary-apple">Mr. Ahmed · منصة الكويز التفاعلية</p>
+          <h1 className="text-[2.6rem] leading-[1.15] sm:text-7xl font-black tracking-tight text-white">
+            كويز مستر أحمد
+            <span className="block mt-1 bg-gradient-to-l from-[#64d2ff] via-[#bf5af2] to-[#ff8a65] bg-clip-text text-transparent">
+              تعلّم. نافس. اكسب.
             </span>
           </h1>
-        </motion.div>
+        </motion.header>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2, duration: 0.6, ease: "easeOut" }}
-          className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 md:gap-5"
-        >
-        <Link href="/student/join" className="contents">
-          <motion.div 
-            whileHover={{ scale: 1.05, y: -5 }} 
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="order-1 flex w-full h-full"
-          >
-            <BigButton
-              label="أنا طالب"
-              sublabel="سجل دخولك وانضم للمتعة!"
-              variant="secondary"
-              size="xl"
-              icon={<FlaskConical className="w-16 h-16 mb-2" />}
-            className="h-full min-h-[13rem] rounded-[1.6rem] border-b-8 border-white/20 !bg-gradient-to-br !from-[#c95376] !via-[#8d4da8] !to-[#4b5cdd] !text-white text-2xl transition-all active:border-b-0 md:h-64 md:text-3xl"
-            />
-          </motion.div>
-        </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {entries.map(({ href, title, subtitle, icon: Icon, tile, testId }, i) => (
+            <motion.div
+              key={href}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 + i * 0.06, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <Link href={href} data-testid={testId}>
+                <motion.div
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
+                  className="glass group flex cursor-pointer items-center gap-4 rounded-[1.6rem] p-4 sm:p-5 hover:border-white/20"
+                >
+                  <div className={`flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-[1.1rem] bg-gradient-to-b ${tile} text-white border border-white/20`}>
+                    <Icon className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={2.2} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-lg sm:text-xl font-black tracking-tight text-white">{title}</p>
+                    <p className="text-sm text-secondary-apple truncate">{subtitle}</p>
+                  </div>
+                  <ChevronLeft className="h-5 w-5 shrink-0 text-white/30 transition-transform group-hover:-translate-x-1 group-hover:text-white/60" />
+                </motion.div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
 
-        <Link href="/teacher/login" className="contents">
-          <motion.div 
-            whileHover={{ scale: 1.05, y: -5 }} 
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="order-2 flex w-full h-full"
-          >
-            <BigButton
-              label="أنا معلم"
-              sublabel="أنشئ كويزات وتابع الدرجات"
-              variant="primary"
-              size="xl"
-              icon={<GraduationCap className="w-16 h-16 mb-2" />}
-            className="h-full min-h-[13rem] rounded-[1.6rem] border-b-8 border-white/20 !bg-gradient-to-br !from-[#3565e6] !via-[#5545c7] !to-[#8e42b8] !text-white text-2xl transition-all active:border-b-0 md:h-64 md:text-3xl"
-            />
-          </motion.div>
-        </Link>
-        
-        <Link href="/host/login" className="contents">
-          <motion.div 
-            whileHover={{ scale: 1.05, y: -5 }} 
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="order-3 flex w-full h-full"
-          >
-            <BigButton
-              label="أنا المضيف"
-              sublabel="راقب حالة الكويز مباشرة"
-              variant="accent"
-              size="xl"
-              icon={<ShieldCheck className="w-16 h-16 mb-2" />}
-            className="h-full min-h-[13rem] rounded-[1.6rem] border-b-8 border-white/20 !bg-gradient-to-br !from-[#ff9a76] !via-[#db668d] !to-[#7650c7] !text-white text-2xl transition-all active:border-b-0 md:h-64 md:text-3xl"
-              data-testid="link-host-login"
-            />
-          </motion.div>
-        </Link>
-
-        <Link href="/leaderboard" className="contents">
-          <motion.div
-            whileHover={{ scale: 1.05, y: -5 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="order-4 flex w-full h-full"
-          >
-            <BigButton
-              label="لوحة المتصدرين"
-              sublabel="شوف ترتيب الطلاب والنقاط"
-              variant="accent"
-              size="xl"
-              icon={<Trophy className="w-16 h-16 mb-2" />}
-              className="h-full min-h-[13rem] rounded-[1.6rem] border-b-8 border-white/20 !bg-gradient-to-br !from-[#363a76] !via-[#39326d] !to-[#171c38] !text-white text-2xl transition-all active:border-b-0 md:h-64 md:text-3xl"
-            />
-          </motion.div>
-        </Link>
-        </motion.div>
-        <p className="mt-8 text-center text-xs font-medium text-white/35">
-          اختر نوع الدخول للبدء
-        </p>
+        <p className="mt-10 text-center text-xs font-medium text-tertiary-apple">اختر نوع الدخول للبدء</p>
       </main>
-
-      <motion.footer 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="absolute bottom-2 text-xs text-white/35"
-      >
-      </motion.footer>
     </div>
   );
 }
