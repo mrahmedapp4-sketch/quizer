@@ -119,7 +119,8 @@ app.use((req, res, next) => {
     {
       port,
       host,
-      reusePort: true,
+      // reusePort isn't supported on Windows (listen ENOTSUP)
+      reusePort: process.platform !== "win32",
     },
     () => {
       log(`serving on port ${port} at ${host}`);
