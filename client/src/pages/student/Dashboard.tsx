@@ -57,6 +57,17 @@ export default function StudentDashboard() {
   const resetRefresh = () => {};
   const [teacherHasAnswer, setTeacherHasAnswer] = useState(false);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  // The leaderboard arrives every 2s (poll) and on every WebSocket update.
+  // Only replace state when something visible changed; otherwise the whole
+  // dashboard re-rendered every couple of seconds for nothing.
+  const leaderboardSig = useRef("");
+  const setLeaderboardIfChanged = (students: any[]) => {
+    const sorted = [...students].sort((a, b) => b.score - a.score);
+    const sig = sorted.map((s) => `${s.id}:${s.score}:${s.name}:${s.archivedAt ? 1 : 0}`).join("|");
+    if (sig === leaderboardSig.current) return;
+    leaderboardSig.current = sig;
+    setLeaderboard(sorted);
+  };
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
 
@@ -105,13 +116,17 @@ export default function StudentDashboard() {
       }
     };
     syncStudent();
-    const syncInterval = window.setInterval(syncStudent, 2000);
+    // Skip polling while the phone screen is off / app in background.
+    const syncInterval = window.setInterval(() => {
+      if (!document.hidden) syncStudent();
+    }, 2000);
     return () => window.clearInterval(syncInterval);
   }, [setLocation]);
 
   useEffect(() => {
     let mounted = true;
     const syncLeaderboard = async () => {
+      if (document.hidden) return;
       try {
         const response = await fetch("/api/students/leaderboard", {
           credentials: "include",
@@ -119,9 +134,7 @@ export default function StudentDashboard() {
         });
         if (!response.ok) return;
         const students = await response.json();
-        if (mounted) {
-          setLeaderboard([...students].sort((a, b) => b.score - a.score));
-        }
+        if (mounted) setLeaderboardIfChanged(students);
       } catch {
         // WebSocket updates continue to provide the live leaderboard.
       }
@@ -291,7 +304,7 @@ export default function StudentDashboard() {
 
     // We can also listen to general student updates to catch our own score updates
     onMessage("LEADERBOARD_UPDATE", (students) => {
-      setLeaderboard([...students].sort((a, b) => b.score - a.score));
+      setLeaderboardIfChanged(students);
     });
 
     onMessage("STUDENTS_UPDATE", (students) => {
@@ -609,10 +622,8 @@ export default function StudentDashboard() {
             {result && (
               <div className="flex flex-col items-center gap-4">
                 {result.doublePoints ? (
-                   <motion.div
-                     initial={{ opacity: 0, scale: 0.8 }}
-                     animate={{ opacity: 1, scale: 1 }}
-                     className="w-full p-8 rounded-[2rem] border border-white/30 text-white text-center bg-[linear-gradient(160deg,rgba(255,214,10,0.85),rgba(255,159,10,0.75)_55%,rgba(255,94,98,0.7))] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.45)]"
+                   <div
+                     className="anim-pop w-full p-8 rounded-[2rem] border border-white/30 text-white text-center bg-[linear-gradient(160deg,rgba(255,214,10,0.85),rgba(255,159,10,0.75)_55%,rgba(255,94,98,0.7))] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.45)]"
                    >
                      <Trophy className="w-16 h-16 mx-auto mb-4" strokeWidth={2} />
                      <h2 className="text-4xl font-black mb-1 tracking-tight">Congratulations!</h2>
@@ -620,59 +631,44 @@ export default function StudentDashboard() {
                      <div className="text-6xl font-black tracking-tight bg-white/20 py-4 rounded-2xl border border-white/30 tabular-nums">
                         {result.newScore} <span className="text-2xl">pts</span>
                      </div>
-                   </motion.div>
+                   </div>
                 ) : (
-                  <motion.div
-                    key={`${questionId}:${result.correct}`}
-                    initial={{ opacity: 0, scale: 0.5, rotate: -10 }}
-                    animate={{
-                      opacity: 1,
-                      scale: 1,
-                      rotate: 0,
-                      // Shake starts after the pop-in settles so it's clearly visible.
-                      x: result.correct ? 0 : [0, -22, 22, -18, 18, -10, 10, -4, 0],
-                    }}
-                    transition={{
-                      scale: { duration: 0.3 },
-                      rotate: { duration: 0.3 },
-                      x: { duration: 0.55, delay: 0.3, ease: "easeInOut" },
-                    }}
-                    className={cn(
-                      "w-full px-8 py-7 rounded-[2rem] flex flex-col items-center gap-3 border text-white ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.3)]",
-                      result.correct
-                        ? "bg-[linear-gradient(180deg,rgba(48,209,88,0.55),rgba(48,209,88,0.25))] border-[#30d158]/50"
-                        : "bg-[linear-gradient(180deg,rgba(255,69,58,0.55),rgba(255,69,58,0.25))] border-[#ff453a]/50"
-                    )}
-                  >
-                    <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
-                      {result.correct ? (
-                        <Check className="w-9 h-9 text-[#30d158]" strokeWidth={3.5} />
-                      ) : (
-                        <X className="w-9 h-9 text-[#ff453a]" strokeWidth={3.5} />
+                  // Outer element shakes (wrong answers), inner pops in: two
+                  // separate CSS transforms, both compositor-driven. The key
+                  // remounts it per question so the animation replays.
+                  <div key={`${questionId}:${result.correct}`} className={cn("w-full", !result.correct && "anim-shake")}>
+                    <div
+                      className={cn(
+                        "anim-pop w-full px-8 py-7 rounded-[2rem] flex flex-col items-center gap-3 border text-white ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.3)]",
+                        result.correct
+                          ? "bg-[linear-gradient(180deg,rgba(48,209,88,0.55),rgba(48,209,88,0.25))] border-[#30d158]/50"
+                          : "bg-[linear-gradient(180deg,rgba(255,69,58,0.55),rgba(255,69,58,0.25))] border-[#ff453a]/50"
                       )}
+                    >
+                      <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
+                        {result.correct ? (
+                          <Check className="w-9 h-9 text-[#30d158]" strokeWidth={3.5} />
+                        ) : (
+                          <X className="w-9 h-9 text-[#ff453a]" strokeWidth={3.5} />
+                        )}
+                      </div>
+                      <span className="text-2xl sm:text-3xl font-black tracking-tight text-center">{result.message}</span>
                     </div>
-                    <span className="text-2xl sm:text-3xl font-black tracking-tight text-center">{result.message}</span>
-                  </motion.div>
+                  </div>
                 )}
 
                 {!result.correct && !hasRetried && isAccepting && (
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                  <button
                     onClick={handleRetry}
-                    className="btn-primary mt-1 px-8 text-lg"
+                    className="anim-fade-up btn-primary mt-1 px-8 text-lg"
                   >
                     <RefreshCw className="w-5 h-5" />
                     اديني فرصة تانية
-                  </motion.button>
+                  </button>
                 )}
 
                 {showLeaderboard && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="glass-panel p-4 sm:p-5 w-full"
-                  >
+                  <div className="anim-fade-up glass-panel p-4 sm:p-5 w-full">
                     <div className="flex items-center justify-center gap-2 mb-3">
                       <Trophy className="w-5 h-5 text-[#ffd60a]" />
                       <h3 className="text-white text-lg font-black tracking-tight">Class Leaderboard</h3>
@@ -703,7 +699,7 @@ export default function StudentDashboard() {
                         </div>
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 )}
               </div>
             )}

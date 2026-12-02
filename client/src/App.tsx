@@ -1,20 +1,26 @@
+import { lazy, Suspense } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import Landing from "@/pages/Landing";
-import TeacherLogin from "@/pages/teacher/Login";
-import TeacherDashboard from "@/pages/teacher/Dashboard";
-import HostLogin from "@/pages/host/Login";
-import HostDashboard from "@/pages/host/Dashboard";
-import StudentJoin from "@/pages/student/Join";
-import StudentDashboard from "@/pages/student/Dashboard";
-import Leaderboard from "@/pages/Leaderboard";
+import { AnimatedBackground } from "@/components/AnimatedBackground";
+
+// Each page is its own chunk: a student's phone downloads and parses only the
+// student pages, never the (much larger) teacher/host dashboards.
+const NotFound = lazy(() => import("@/pages/not-found"));
+const Landing = lazy(() => import("@/pages/Landing"));
+const TeacherLogin = lazy(() => import("@/pages/teacher/Login"));
+const TeacherDashboard = lazy(() => import("@/pages/teacher/Dashboard"));
+const HostLogin = lazy(() => import("@/pages/host/Login"));
+const HostDashboard = lazy(() => import("@/pages/host/Dashboard"));
+const StudentJoin = lazy(() => import("@/pages/student/Join"));
+const StudentDashboard = lazy(() => import("@/pages/student/Dashboard"));
+const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 
 function Router() {
   return (
+    <Suspense fallback={<AnimatedBackground />}>
     <Switch>
       <Route path="/" component={Landing} />
       
@@ -33,6 +39,7 @@ function Router() {
       
       <Route component={NotFound} />
     </Switch>
+    </Suspense>
   );
 }
 

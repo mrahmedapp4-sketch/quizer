@@ -79,7 +79,7 @@ export function useStudentsList() {
       return api.students.list.responses[200].parse(await res.json());
     },
     refetchInterval: 1000,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -94,7 +94,7 @@ export function useLeaderboardList() {
       if (!res.ok) throw new Error("Failed to fetch leaderboard");
       return api.students.list.responses[200].parse(await res.json());
     },
-    refetchInterval: 1000,
-    refetchIntervalInBackground: true,
+    refetchInterval: 3000, // live updates also arrive over the WebSocket
+    refetchIntervalInBackground: false,
   });
 }

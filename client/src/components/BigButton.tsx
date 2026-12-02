@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import { ButtonHTMLAttributes } from "react";
 import { Check } from "lucide-react";
 
@@ -22,8 +21,10 @@ export function BigButton({
   selected = false,
   ...props
 }: BigButtonProps) {
+  // Press feedback is a CSS transform (compositor-only), not framer-motion,
+  // so tapping an answer stays instant on slow phones.
   const baseStyles =
-    "relative overflow-hidden rounded-3xl font-bold flex flex-col items-center justify-center gap-3 group text-white border border-white/10 ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed";
+    "relative overflow-hidden rounded-3xl font-bold flex flex-col items-center justify-center gap-3 group text-white border border-white/10 ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed [transition:transform_150ms_ease,opacity_300ms,filter_300ms,background-color_300ms,border-color_300ms] enabled:active:scale-[0.97] [@media(hover:hover)]:enabled:hover:scale-[1.02]";
 
   // Glass tinted with the Apple system colours.
   const variants = {
@@ -40,10 +41,7 @@ export function BigButton({
   };
 
   return (
-    <motion.button
-      whileHover={props.disabled ? undefined : { scale: 1.02 }}
-      whileTap={props.disabled ? undefined : { scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+    <button
       className={cn(baseStyles, variants[variant as keyof typeof variants], sizes[size as keyof typeof sizes], className)}
       {...props}
     >
@@ -59,6 +57,6 @@ export function BigButton({
       {sublabel && (
         <span className="text-sm font-medium text-white/65">{sublabel}</span>
       )}
-    </motion.button>
+    </button>
   );
 }

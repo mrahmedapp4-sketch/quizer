@@ -33,6 +33,12 @@ function prefersReducedMotion() {
   );
 }
 
+// Weak phones (≤4 cores or ≤2 GB RAM): fewer particles at 1x resolution.
+const LOW_END =
+  typeof navigator !== "undefined" &&
+  ((navigator.hardwareConcurrency || 8) <= 4 ||
+    ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) <= 2);
+
 function ensureCanvas(): boolean {
   if (canvas && ctx) return true;
   canvas = document.createElement("canvas");
@@ -47,7 +53,7 @@ function ensureCanvas(): boolean {
   });
   // Cap resolution: confetti doesn't need retina sharpness, and fill-rate is
   // the main cause of dropped frames on phones.
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  dpr = LOW_END ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(window.innerWidth * dpr);
   canvas.height = Math.round(window.innerHeight * dpr);
   ctx = canvas.getContext("2d", { alpha: true });
@@ -173,10 +179,10 @@ export function fireConfetti(big = false) {
   const H = canvas.height;
   // Reduced motion (e.g. Windows "Animation effects" off) used to cancel the
   // celebration entirely, so many students never saw it. Keep it, but lighter.
-  const n = Math.round((big ? 110 : 80) * (prefersReducedMotion() ? 0.5 : 1));
+  const n = Math.round((big ? 110 : 80) * (prefersReducedMotion() ? 0.5 : 1) * (LOW_END ? 0.55 : 1));
   // Falls from the top of the screen.
   rain(W, H, n);
-  if (big) burst(W * 0.5, H * 0.3, 40, Math.PI * 2, -Math.PI / 2);
+  if (big) burst(W * 0.5, H * 0.3, LOW_END ? 22 : 40, Math.PI * 2, -Math.PI / 2);
 
   if (!raf) {
     last = performance.now();
