@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, AlertCircle, RefreshCw, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { fireConfetti, vibrate } from "@/lib/confetti";
 import { unlockAudio, playCorrect, playWrong, playStreak } from "@/lib/sounds";
 
 export default function StudentDashboard() {
@@ -421,6 +422,21 @@ export default function StudentDashboard() {
     }
   }, [submit.data]);
 
+  // Celebrate once per question/result (deduped in memory; a full page reload may replay it).
+  const celebratedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const key = `${questionId}:${result.correct}:${result.doublePoints ? 1 : 0}`;
+    if (celebratedKey.current === key) return;
+    celebratedKey.current = key;
+    if (result.correct) {
+      fireConfetti(!!result.doublePoints);
+      vibrate(result.doublePoints ? [30, 40, 30, 40, 60] : 40);
+    } else {
+      vibrate([60, 40, 60]);
+    }
+  }, [result, questionId]);
+
   if (!name) return null;
 
   const myRank = leaderboard.findIndex(s => String(s.id) === studentId) + 1;
@@ -574,7 +590,13 @@ export default function StudentDashboard() {
                 ) : (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.5, rotate: -10 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    animate={{
+                      opacity: 1,
+                      scale: 1,
+                      rotate: 0,
+                      x: result.correct ? 0 : [0, -12, 12, -8, 8, 0],
+                    }}
+                    transition={{ x: { duration: 0.4, delay: 0.1 } }}
                     className={cn(
                       "px-8 py-6 rounded-3xl shadow-2xl flex flex-col items-center gap-2 border-4",
                       result.correct 
