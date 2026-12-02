@@ -9,7 +9,7 @@ import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, 
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { fireConfetti, vibrate } from "@/lib/confetti";
-import { unlockAudio, playCorrect, playWrong, playStreak } from "@/lib/sounds";
+import { initSounds, unlockAudio, playCorrect, playWrong, playStreak } from "@/lib/sounds";
 
 export default function StudentDashboard() {
   useEffect(() => {
@@ -421,6 +421,10 @@ export default function StudentDashboard() {
       });
     }
   }, [submit.data]);
+
+  useEffect(() => {
+    void initSounds();
+  }, []);
 
   // Celebrate once per question/result (deduped in memory; a full page reload may replay it).
   const celebratedKey = useRef<string | null>(null);

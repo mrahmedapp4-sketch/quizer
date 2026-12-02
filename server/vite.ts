@@ -9,7 +9,9 @@ const viteLogger = createLogger();
 export async function setupVite(server: Server, app: Express) {
   const serverOptions = {
     middlewareMode: true,
-    hmr: { server, path: "/vite-hmr", clientPort: 443 },
+    hmr: process.env.REPL_ID
+      ? { server, path: "/vite-hmr", clientPort: 443 }
+      : { server, path: "/vite-hmr" },
     allowedHosts: true as const,
   };
 

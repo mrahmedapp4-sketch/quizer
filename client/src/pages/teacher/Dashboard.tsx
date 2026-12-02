@@ -101,7 +101,8 @@ export default function TeacherDashboard() {
   const copyResultsImage = async () => {
     if (!resultsRef.current) return;
     try {
-      const canvas = await (window as any).html2canvas?.(resultsRef.current, {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(resultsRef.current, {
         backgroundColor: "#000000",
         scale: 3,
         useCORS: true,
@@ -110,7 +111,8 @@ export default function TeacherDashboard() {
         imageTimeout: 10000,
       });
       if (canvas) {
-        canvas.toBlob((blob: Blob) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return;
           navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
           toast({
             title: "تم نسخ الصورة!",
