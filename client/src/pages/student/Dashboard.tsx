@@ -581,7 +581,7 @@ export default function StudentDashboard() {
       <main className="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full z-10 px-0 sm:px-4">
         
         {/* Status Message */}
-        <div className="mb-4 sm:mb-8 w-full text-center min-h-[60px] sm:min-h-[80px]">
+        <div className="mb-4 sm:mb-8 w-full text-center min-h-[48px] sm:min-h-[80px]">
           <AnimatePresence mode="wait">
             {!isAccepting && !result && !selectedAnswer && (
               <motion.div
@@ -711,7 +711,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* Answer Grid */}
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 w-full px-4 sm:px-8 lg:px-12 mb-4 sm:mb-8 max-w-2xl mx-auto">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 w-full px-0.5 sm:px-8 lg:px-12 mb-2 sm:mb-8 max-w-2xl mx-auto">
           {currentChoices.map((opt) => {
             const isSelected = selectedAnswer === opt;
             const isDisabled = !isAccepting || (!!result && !isSelected);
@@ -727,7 +727,7 @@ export default function StudentDashboard() {
                 disabled={isDisabled}
                 onClick={() => handleAnswer(opt)}
                 className={cn(
-                  "h-20 sm:h-28 lg:h-32 text-3xl sm:text-4xl lg:text-5xl w-full rounded-[1.4rem] sm:rounded-[2rem] transition-[opacity,filter,background-color,border-color] duration-300",
+                  "h-28 sm:h-32 !p-0 text-4xl sm:text-5xl w-full rounded-[1.6rem] sm:rounded-[2rem] transition-[opacity,filter,background-color,border-color] duration-300",
                   isSelected && "!bg-[linear-gradient(180deg,rgba(10,132,255,0.75),rgba(10,132,255,0.45))] !border-white/60 border-2 z-20",
                   isDisabled && !isSelected && "opacity-30 grayscale",
                   isDisabled && isSelected && "opacity-100 grayscale-0"
@@ -738,7 +738,8 @@ export default function StudentDashboard() {
         </div>
 
         {/* Submit Button - Always Visible */}
-        <div className="w-full px-1 sm:px-2 mt-4">
+        {/* Pinned above the home bar on phones so it is always under the thumb */}
+        <div className="sticky bottom-0 z-20 w-full px-0.5 sm:px-2 mt-2 pt-2 pb-safe">
           <AnimatePresence>
             {selectedAnswer && !result && (
               <motion.button

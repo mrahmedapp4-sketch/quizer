@@ -5,7 +5,8 @@ import { useStudentsList } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BigButton } from "@/components/BigButton";
 import { motion, AnimatePresence } from "framer-motion";
-import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, Image as ImageIcon } from "lucide-react";
+import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, MoreHorizontal, Image as ImageIcon } from "lucide-react";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -130,6 +131,26 @@ export default function TeacherDashboard() {
   };
 
   const [showEndReport, setShowEndReport] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+
+  const nextQuestion = () => {
+    apiRequest("POST", "/api/teacher/reset").then(() => refetch());
+  };
+  const resetAllPoints = () => {
+    if (confirm("هل أنت متأكد؟ سيتم حذف جميع النقاط لكل الطلاب.")) reset.mutate();
+  };
+  const hideSessionStudents = () => {
+    if (confirm("هل تريد إخفاء الطلاب من الحصة الحالية؟ الحسابات والنقاط ستظل محفوظة في قاعدة البيانات.")) {
+      apiRequest("DELETE", "/api/students").then(() => refetch());
+    }
+  };
+  // Close the mobile sheet first, then run the action (so dialogs/confirm()
+  // don't open underneath a sheet that is still animating out).
+  const fromMenu = (action: () => void) => () => {
+    setShowMenu(false);
+    setTimeout(action, 250);
+  };
 
   const endSession = async () => {
     // Show report first
@@ -195,13 +216,13 @@ export default function TeacherDashboard() {
 
   const currentChoices = customChoices || ["A", "B", "C", "D"];
   return (
-    <div className="min-h-screen p-4 md:p-8 relative">
+    <div className="min-h-screen p-3 sm:p-4 md:p-8 relative">
       <AnimatedBackground />
-      
-      <div className="max-w-7xl mx-auto space-y-8">
+
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-8">
         {/* Header Control Panel */}
         {/* Compact control bar: stays pinned to the top while the student list scrolls. */}
-        <header className="glass-panel !rounded-[1.4rem] !bg-[rgba(20,20,26,0.94)] sticky top-3 z-50 p-3 sm:p-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-5">
+        <header className="glass-panel !rounded-[1.4rem] !bg-[rgba(20,20,26,0.94)] sticky sticky-safe z-50 p-3 sm:p-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-5">
           {/* Identity + live status */}
           <div className="flex items-center gap-3 min-w-0 xl:shrink-0">
             <div className="w-11 h-11 shrink-0 rounded-[0.9rem] bg-gradient-to-b from-[#40a9ff] to-[#0a6cff] border border-white/20 flex items-center justify-center text-white">
@@ -233,16 +254,12 @@ export default function TeacherDashboard() {
             </div>
           </div>
 
-          {/* Actions: one row; scrolls sideways on narrow screens instead of stacking tall */}
-          <div className="flex items-center gap-2 overflow-x-auto xl:overflow-visible xl:flex-wrap xl:justify-end flex-1 -mx-1 px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Actions. Phones: the two live controls + a "more" sheet.
+              Desktop (xl): everything inline. */}
+          <div className="flex items-center gap-2 xl:flex-wrap xl:justify-end flex-1">
               <button
-                onClick={() => {
-                  apiRequest("POST", "/api/teacher/reset")
-                    .then(() => {
-                      refetch();
-                    });
-                }}
-                className="btn-primary !min-h-[2.75rem] h-11 !px-5 !text-base shrink-0 whitespace-nowrap"
+                onClick={nextQuestion}
+                className="btn-primary !min-h-[3rem] h-12 xl:h-11 xl:!min-h-[2.75rem] !px-5 !text-base flex-1 xl:flex-none whitespace-nowrap"
               >
                 <RefreshCw className="w-5 h-5" />
                 السؤال التالي
@@ -251,31 +268,43 @@ export default function TeacherDashboard() {
                 onClick={() => toggleAccepting.mutate(!isAccepting)}
                 disabled={toggleAccepting.isPending}
                 className={cn(
-                  "btn-glass h-11 px-4 shrink-0 whitespace-nowrap",
+                  "btn-glass h-12 xl:h-11 px-4 shrink-0 whitespace-nowrap",
                   isAccepting
                     ? "!bg-[#ff9f0a]/15 !border-[#ff9f0a]/40 !text-[#ffb340] hover:!bg-[#ff9f0a]/25"
                     : "!bg-[#30d158]/15 !border-[#30d158]/40 !text-[#30d158] hover:!bg-[#30d158]/25"
                 )}
               >
                 {isAccepting ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                {isAccepting ? "Stop Quiz" : "Start Quiz"}
+                <span className="sm:hidden">{isAccepting ? "إيقاف" : "تشغيل"}</span>
+                <span className="hidden sm:inline">{isAccepting ? "Stop Quiz" : "Start Quiz"}</span>
               </button>
+
+              {/* Mobile: everything else lives in a bottom sheet */}
+              <button
+                onClick={() => setShowMenu(true)}
+                className="btn-glass xl:hidden h-12 w-12 shrink-0"
+                aria-label="المزيد من الإجراءات"
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </button>
+
               <button
                 onClick={copyResults}
-                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap"
+                className="btn-glass hidden xl:inline-flex h-11 px-4 shrink-0 whitespace-nowrap"
               >
                 <Copy className="w-4 h-4" />
                 نسخ النتائج
               </button>
 
-            <Dialog>
+            <Dialog open={showReport} onOpenChange={setShowReport}>
               <DialogTrigger asChild>
-                <button className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap">
+                <button className="btn-glass hidden xl:inline-flex h-11 px-4 shrink-0 whitespace-nowrap">
                   <Trophy className="w-4 h-4 text-[#ffd60a]" />
                   تقرير النتائج
                 </button>
               </DialogTrigger>
-              <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-3xl w-[95vw] rounded-[2rem] p-0 overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)]">
+              <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-3xl w-[95vw] max-h-[90dvh] overflow-y-auto rounded-[2rem] p-0">
+
                 {/* Printable / screenshot area */}
                 <div ref={resultsRef} className="bg-[#0a0a0f]">
                   {/* Header */}
@@ -439,7 +468,7 @@ export default function TeacherDashboard() {
 
             <AlertDialog open={showEndReport} onOpenChange={setShowEndReport}>
               <AlertDialogTrigger asChild>
-                <button className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap">
+                <button className="btn-glass hidden xl:inline-flex h-11 px-4 shrink-0 whitespace-nowrap">
                   <LogOut className="w-4 h-4" />
                   إنهاء الحصة
                 </button>
@@ -456,7 +485,7 @@ export default function TeacherDashboard() {
                   </AlertDialogDescription>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-4" dir="rtl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-4 max-h-[45dvh] overflow-y-auto" dir="rtl">
                   {students.length > 0 ? (
                     [...students]
                       .sort((a, b) => b.score - a.score)
@@ -520,36 +549,73 @@ export default function TeacherDashboard() {
             </AlertDialog>
 
               {/* Destructive actions, visually separated */}
-              <span className="w-px h-7 bg-white/10 shrink-0 mx-1" aria-hidden="true" />
+              <span className="hidden xl:block w-px h-7 bg-white/10 shrink-0 mx-1" aria-hidden="true" />
               <button
-                onClick={() => {
-                  if(confirm("هل أنت متأكد؟ سيتم حذف جميع النقاط لكل الطلاب.")) reset.mutate();
-                }}
+                onClick={resetAllPoints}
                 disabled={reset.isPending}
-                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+                className="btn-glass hidden xl:inline-flex h-11 px-3 2xl:px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+                title="تصفير كل النقاط"
+                aria-label="تصفير كل النقاط"
               >
                 <RefreshCw className="w-4 h-4" />
-                تصفير كل النقاط
+                <span className="hidden 2xl:inline">تصفير كل النقاط</span>
               </button>
               <button
-                onClick={() => {
-                  if (confirm("هل تريد إخفاء الطلاب من الحصة الحالية؟ الحسابات والنقاط ستظل محفوظة في قاعدة البيانات.")) {
-                    apiRequest("DELETE", "/api/students").then(() => refetch());
-                  }
-                }}
-                className="btn-glass h-11 px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+                onClick={hideSessionStudents}
+                className="btn-glass hidden xl:inline-flex h-11 px-3 2xl:px-4 shrink-0 whitespace-nowrap !text-[#ff6961] hover:!bg-[#ff453a]/15 hover:!border-[#ff453a]/40"
+                title="إخفاء طلاب الحصة"
+                aria-label="إخفاء طلاب الحصة"
               >
                 <Trash2 className="w-4 h-4" />
-                إخفاء طلاب الحصة
+                <span className="hidden 2xl:inline">إخفاء طلاب الحصة</span>
               </button>
           </div>
         </header>
 
-        <main className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Mobile action sheet (iOS style) */}
+        <Drawer open={showMenu} onOpenChange={setShowMenu}>
+          <DrawerContent dir="rtl">
+            <DrawerTitle className="px-5 pt-3 pb-1 text-center text-sm font-semibold text-secondary-apple">
+              إجراءات الحصة
+            </DrawerTitle>
+            <DrawerDescription className="sr-only">نسخ النتائج، التقرير، إنهاء الحصة، وإدارة النقاط</DrawerDescription>
+            <div className="px-4 pt-3 space-y-3 overflow-y-auto">
+              <div className="sheet-group">
+                <button className="sheet-row" onClick={fromMenu(copyResults)}>
+                  <span className="sheet-icon bg-[#0a84ff]"><Copy className="w-4 h-4" /></span>
+                  نسخ النتائج
+                </button>
+                <button className="sheet-row" onClick={fromMenu(() => setShowReport(true))}>
+                  <span className="sheet-icon bg-[#ff9f0a]"><Trophy className="w-4 h-4" /></span>
+                  تقرير النتائج
+                </button>
+                <button className="sheet-row" onClick={fromMenu(() => setShowEndReport(true))}>
+                  <span className="sheet-icon bg-[#636366]"><LogOut className="w-4 h-4" /></span>
+                  إنهاء الحصة
+                </button>
+              </div>
+              <div className="sheet-group">
+                <button className="sheet-row !text-[#ff6961]" onClick={fromMenu(resetAllPoints)} disabled={reset.isPending}>
+                  <span className="sheet-icon bg-[#ff453a] text-white"><RefreshCw className="w-4 h-4" /></span>
+                  تصفير كل النقاط
+                </button>
+                <button className="sheet-row !text-[#ff6961]" onClick={fromMenu(hideSessionStudents)}>
+                  <span className="sheet-icon bg-[#ff453a] text-white"><Trash2 className="w-4 h-4" /></span>
+                  إخفاء طلاب الحصة
+                </button>
+              </div>
+              <button onClick={() => setShowMenu(false)} className="btn-glass w-full h-14 text-base !rounded-2xl">
+                إلغاء
+              </button>
+            </div>
+          </DrawerContent>
+        </Drawer>
+
+        <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8">
 
           {/* Answer Key Section */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="glass-panel p-6">
+            <div className="glass-panel p-4 sm:p-6">
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-white">
                 <CheckCircle className="w-5 h-5 text-[#0a84ff]" />
                 Set Correct Answer
@@ -584,7 +650,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="glass-panel p-6">
+            <div className="glass-panel p-4 sm:p-6">
               <h3 className="font-bold text-white mb-3 flex items-center gap-2">
                 <Microscope className="w-5 h-5 text-[#64d2ff]" />
                 Lab Stats
@@ -628,10 +694,68 @@ export default function TeacherDashboard() {
 
           {/* Students Grid */}
           <div className="lg:col-span-8">
-            <div className="glass-panel p-6 min-h-[500px]">
-              <h2 className="text-xl font-bold mb-6 text-white text-right">قائمة الطلاب والنتائج</h2>
-              
-              <div className="overflow-x-auto mb-8">
+            <div className="glass-panel p-4 sm:p-6 sm:min-h-[500px]">
+              <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6 text-white text-right">قائمة الطلاب والنتائج</h2>
+
+              {/* Phones: one row per student instead of a 6-column table */}
+              <div className="md:hidden mb-6 space-y-2" dir="rtl">
+                {students.length === 0 && (
+                  <p className="py-6 text-center text-sm text-tertiary-apple">لا يوجد طلاب في الحصة بعد</p>
+                )}
+                {students.map((student) => {
+                  const acc = student.totalAnswers > 0
+                    ? Math.round((student.correctAnswersCount / student.totalAnswers) * 100)
+                    : null;
+                  const tone =
+                    student.isCorrect === true ? "border-[#30d158]/40 bg-[#30d158]/10"
+                    : student.isCorrect === false ? "border-[#ff453a]/40 bg-[#ff453a]/10"
+                    : student.lastAnswer ? "border-[#ffd60a]/30 bg-[#ffd60a]/[0.07]"
+                    : "border-white/[0.07] bg-white/[0.04]";
+                  return (
+                    <div key={student.id} className={cn("flex items-center gap-3 rounded-2xl border px-3 py-2.5", tone)}>
+                      <div className={cn(
+                        "w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-black text-base",
+                        student.isCorrect === true ? "bg-[#30d158] text-black"
+                          : student.isCorrect === false ? "bg-[#ff453a] text-white"
+                          : student.lastAnswer ? "bg-[#ffd60a] text-black"
+                          : "bg-white/10 text-white/40"
+                      )}>
+                        {student.lastAnswer ?? "–"}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-white truncate">{student.name}</p>
+                        <p className="text-xs text-secondary-apple tabular-nums">
+                          {student.lastAnswer
+                            ? <>{student.isCorrect === true ? "صح" : student.isCorrect === false ? "خطأ" : "قيد الانتظار"}{student.responseTime ? ` · ${student.responseTime}s` : ""}</>
+                            : "في الانتظار"}
+                          {showAccuracy && acc !== null && <> · دقة {acc}%</>}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => { setSelectedStudentId(student.id); setPointAdjustValue("1"); }}
+                        className="btn-glass h-10 px-3 shrink-0 tabular-nums !text-white"
+                        aria-label={`تعديل نقاط ${student.name}`}
+                      >
+                        {student.score}
+                        <Plus className="w-3.5 h-3.5 text-[#0a84ff]" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (confirm(`هل تريد إخفاء ${student.name} من الحصة؟ الحساب والنقاط سيظلان محفوظين.`)) {
+                            apiRequest("DELETE", `/api/students/${student.id}`).then(() => refetch());
+                          }
+                        }}
+                        className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl text-[#ff6961] hover:bg-[#ff453a]/15"
+                        aria-label={`إخفاء ${student.name} من الحصة`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto mb-8">
                 <table className="w-full text-right border-collapse">
                   <thead>
                     <tr className="border-b border-white/10">
@@ -745,9 +869,9 @@ export default function TeacherDashboard() {
                           "relative p-4 rounded-[1.2rem] border flex flex-col items-center text-center gap-2 bg-white/[0.05] border-white/10",
                           student.lastAnswer 
                             ? student.isCorrect === true
-                              ? "!border-[#30d158]/60 !bg-[#30d158]/12" 
+                              ? "!border-[#30d158]/60 !bg-[#30d158]/[0.12]" 
                               : student.isCorrect === false
-                                ? "!border-[#ff453a]/60 !bg-[#ff453a]/12"
+                                ? "!border-[#ff453a]/60 !bg-[#ff453a]/[0.12]"
                                 : "!border-[#ffd60a]/60 !bg-[#ffd60a]/10"
                             : "hover:border-white/20"
                         )}

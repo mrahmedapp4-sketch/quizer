@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
 import StudentDatabasePanel from "@/components/StudentDatabasePanel";
 
+type HostTab = "live" | "students" | "audit" | "emails";
+const tabLabels: Record<HostTab, string> = { live: "مباشر", students: "الطلاب", audit: "السجل", emails: "الإيميلات" };
+
 interface Counters {
   joinCount: number;
   deleteAllCount: number;
@@ -43,6 +46,7 @@ export default function HostDashboard() {
   const [correctAnswer, setCorrectAnswer] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
+  const [tab, setTab] = useState<HostTab>("live");
   const [counters, setCounters] = useState<Counters>({
     joinCount: 0,
     deleteAllCount: 0,
@@ -159,180 +163,172 @@ export default function HostDashboard() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-950 text-white">
+      <div className="min-h-screen flex items-center justify-center text-white">
+        <AnimatedBackground />
         <div className="text-center" dir="rtl">
-          <ShieldCheck className="w-10 h-10 mx-auto mb-4 text-blue-400 animate-pulse" />
+          <ShieldCheck className="w-10 h-10 mx-auto mb-4 text-[#ff9f0a] animate-pulse" />
           <p className="font-bold">جاري التحقق من جلسة المضيف...</p>
         </div>
       </div>
     );
   }
 
+  const answered = students.filter((s) => s.lastAnswer).length;
+
   return (
-    <div className="min-h-screen p-4 md:p-8 relative">
+    <div className="min-h-screen p-3 sm:p-4 md:p-8 relative" dir="rtl">
       <AnimatedBackground />
 
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header */}
-        <header className="glass-panel p-6 flex flex-col md:flex-row gap-6 items-center justify-between sticky top-4 z-50">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-blue-500/10 rounded-xl text-blue-500">
-              <ShieldCheck className="w-8 h-8" />
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
+        {/* Compact sticky header with section tabs */}
+        <header className="glass-panel !rounded-[1.4rem] !bg-[rgba(20,20,26,0.94)] sticky sticky-safe z-50 p-3 sm:p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 shrink-0 rounded-[0.9rem] bg-gradient-to-b from-[#ffb340] to-[#ff7a0a] border border-white/20 flex items-center justify-center text-white">
+              <ShieldCheck className="w-6 h-6" strokeWidth={2.2} />
             </div>
-            <div>
-            <h1 className="text-2xl font-bold text-white">Host Dashboard</h1>
-              <div className="flex items-center gap-2 text-sm text-gray-400 font-medium">
-                <span className={cn("w-2 h-2 rounded-full", isAccepting ? "bg-green-500 animate-pulse" : "bg-red-500")} />
-                {isAccepting ? "LIVE: Accepting Answers" : "PAUSED: Submissions Closed"}
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-xl font-black tracking-tight text-white truncate">Host Dashboard</h1>
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border",
+                    isAccepting
+                      ? "bg-[#30d158]/15 border-[#30d158]/40 text-[#30d158]"
+                      : "bg-[#ff453a]/15 border-[#ff453a]/40 text-[#ff6961]",
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full", isAccepting ? "bg-[#30d158] animate-pulse" : "bg-[#ff453a]")} />
+                  {isAccepting ? "LIVE" : "PAUSED"}
+                </span>
+                <span className="text-[11px] font-semibold text-secondary-apple tabular-nums">
+                  {answered}/{students.length} أجابوا
+                </span>
+                <span className="text-[11px] font-semibold text-secondary-apple">
+                  الإجابة: <span className="text-white">{correctAnswer || "—"}</span>
+                </span>
               </div>
             </div>
           </div>
-          <div className="px-6 py-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold">
-            مرحباً بك في وضع المراقبة
-          </div>
+
+          <nav className="segmented" aria-label="أقسام لوحة المضيف">
+            {(Object.keys(tabLabels) as HostTab[]).map((key) => (
+              <button key={key} data-active={tab === key} onClick={() => setTab(key)} className="!text-sm sm:!text-base">
+                {tabLabels[key]}
+              </button>
+            ))}
+          </nav>
         </header>
 
-        <main className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <StudentDatabasePanel />
-        </main>
-
-        {/* Session Counters */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {counterCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <motion.div
-                key={card.label}
-                layout
-                className={cn(
-                  "rounded-3xl p-6 border backdrop-blur-md shadow-lg flex items-center gap-5",
-                  card.bg,
-                  card.border
-                )}
-              >
-                <div className={cn("p-3 rounded-2xl flex-shrink-0", card.iconBg)}>
-                  <Icon className={cn("w-7 h-7", card.text)} />
-                </div>
-                <div className="text-right flex-1" dir="rtl">
-                  <div className={cn("text-4xl font-black tracking-tight", card.text)}>
-                    <AnimatedCounter value={card.value} />
+        {tab === "live" && (
+          <>
+            {/* Session counters */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              {counterCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div key={card.label} className="glass rounded-[1.2rem] p-3 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-4 text-center sm:text-right">
+                    <div className={cn("w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0", card.iconBg)}>
+                      <Icon className={cn("w-5 h-5 sm:w-6 sm:h-6", card.text)} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className={cn("text-2xl sm:text-4xl font-black tracking-tight", card.text)}>
+                        <AnimatedCounter value={card.value} />
+                      </div>
+                      <div className="text-white font-bold text-[11px] sm:text-sm leading-tight">{card.label}</div>
+                      <div className="hidden sm:block text-tertiary-apple text-xs">{card.sublabel}</div>
+                    </div>
                   </div>
-                  <div className="text-white font-bold text-sm mt-0.5">{card.label}</div>
-                  <div className="text-gray-500 text-xs">{card.sublabel}</div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Registered Emails Panel */}
-        <div className="glass-panel p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2 text-white font-bold text-lg">
-              <Mail className="w-5 h-5 text-purple-400" />
-              الإيميلات المحفوظة
-              <span className="ml-2 text-sm font-normal text-gray-400">
-                ({allEmailsList.length} إيميل — محفوظة دايماً)
-              </span>
+                );
+              })}
             </div>
-            {allEmailsList.length > 0 && (
-              <button
-                onClick={copyAllEmails}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20 transition-colors text-sm font-bold"
-              >
-                {copiedAll ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copiedAll ? "تم النسخ!" : "نسخ الكل"}
-              </button>
-            )}
-          </div>
-          {allEmailsList.length === 0 ? (
-            <p className="text-gray-500 text-sm text-center py-4">لا يوجد إيميلات محفوظة حتى الآن</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {allEmailsList.map((entry) => (
-                <button
-                  key={entry.email}
-                  onClick={() => copyOneEmail(entry.email)}
-                  title={entry.firstSeen ? `انضم: ${new Date(entry.firstSeen).toLocaleDateString("ar-EG")}` : "انقر للنسخ"}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:bg-purple-500/10 hover:border-purple-500/20 hover:text-purple-300 transition-all text-sm font-mono"
-                >
-                  {copiedEmail === entry.email ? <Check className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3 opacity-50" />}
-                  {entry.email}
+
+            <section className="glass-panel p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg sm:text-xl font-bold text-white">الطلاب في الحصة</h2>
+                <span className="text-sm text-secondary-apple tabular-nums">{answered} / {students.length}</span>
+              </div>
+
+              {students.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-tertiary-apple">
+                  <Users className="w-12 h-12 mb-3 opacity-40" />
+                  <p>لا يوجد طلاب في الحصة بعد</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {students.map((student) => (
+                    <div
+                      key={student.id}
+                      className={cn(
+                        "flex items-center gap-3 rounded-2xl border px-3 py-2.5",
+                        student.isCorrect === true ? "border-[#30d158]/40 bg-[#30d158]/10"
+                          : student.isCorrect === false ? "border-[#ff453a]/40 bg-[#ff453a]/10"
+                          : student.lastAnswer ? "border-[#ffd60a]/30 bg-[#ffd60a]/[0.07]"
+                          : "border-white/[0.07] bg-white/[0.04]",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-black",
+                          student.isCorrect === true ? "bg-[#30d158] text-black"
+                            : student.isCorrect === false ? "bg-[#ff453a] text-white"
+                            : student.lastAnswer ? "bg-[#ffd60a] text-black"
+                            : "bg-white/10 text-white/40",
+                        )}
+                      >
+                        {student.lastAnswer ?? "–"}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-white truncate">{student.name}</p>
+                        <p className="text-xs text-secondary-apple truncate" dir="ltr">{student.email || " "}</p>
+                      </div>
+                      <span className="font-black text-white tabular-nums shrink-0">{student.score}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {tab === "students" && <StudentDatabasePanel section="students" />}
+        {tab === "audit" && <StudentDatabasePanel section="audit" />}
+
+        {tab === "emails" && (
+          <section className="glass-panel p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-white font-bold text-lg">
+                  <Mail className="w-5 h-5 text-[#bf5af2]" />
+                  الإيميلات المحفوظة
+                </div>
+                <p className="text-xs text-secondary-apple mt-0.5">{allEmailsList.length} إيميل — محفوظة دايماً · اضغط على أي إيميل لنسخه</p>
+              </div>
+              {allEmailsList.length > 0 && (
+                <button onClick={copyAllEmails} className="btn-glass h-10 px-4 shrink-0 text-sm">
+                  {copiedAll ? <Check className="w-4 h-4 text-[#30d158]" /> : <Copy className="w-4 h-4" />}
+                  {copiedAll ? "تم النسخ!" : "نسخ الكل"}
                 </button>
-              ))}
+              )}
             </div>
-          )}
-        </div>
-
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-4 space-y-6">
-            <div className="glass-panel p-6">
-              <h2 className="text-xl font-bold mb-4 text-white">Current Answer Key</h2>
-              <div className="text-4xl font-bold text-center p-8 bg-white/5 rounded-2xl border border-white/10 text-primary">
-                {correctAnswer || "Not Set"}
+            {allEmailsList.length === 0 ? (
+              <p className="text-tertiary-apple text-sm text-center py-6">لا يوجد إيميلات محفوظة حتى الآن</p>
+            ) : (
+              <div className="sheet-group">
+                {allEmailsList.map((entry) => (
+                  <button
+                    key={entry.email}
+                    onClick={() => copyOneEmail(entry.email)}
+                    title={entry.firstSeen ? `انضم: ${new Date(entry.firstSeen).toLocaleDateString("ar-EG")}` : "انقر للنسخ"}
+                    className="sheet-row !min-h-[3rem] !text-sm !font-medium justify-between"
+                  >
+                    <span className="truncate" dir="ltr">{entry.email}</span>
+                    {copiedEmail === entry.email ? <Check className="w-4 h-4 text-[#30d158] shrink-0" /> : <Copy className="w-4 h-4 text-white/30 shrink-0" />}
+                  </button>
+                ))}
               </div>
-            </div>
-
-            <div className="bg-blue-500/5 rounded-3xl p-6 border border-blue-500/10">
-              <h3 className="font-bold text-blue-400 mb-2 flex items-center gap-2">
-                <Users className="w-5 h-5" />
-                Quick Stats
-              </h3>
-              <div className="space-y-2 text-sm font-medium text-gray-400">
-                <div className="flex justify-between">
-                  <span>Total Students</span>
-                  <span className="font-bold text-white">{students.length}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Responses</span>
-                  <span className="font-bold text-white">
-                    {students.filter(s => s.lastAnswer).length} / {students.length}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8">
-            <div className="glass-panel p-6 min-h-[500px]">
-              <h2 className="text-xl font-bold mb-6 text-white text-right">قائمة الطلاب والنتائج (عرض فقط)</h2>
-              <div className="overflow-x-auto mb-8">
-                <table className="w-full text-right border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/10">
-                      <th className="p-3 text-gray-400">اسم الطالب</th>
-                      <th className="p-3 text-gray-400 hidden sm:table-cell">الإيميل</th>
-                      <th className="p-3 text-gray-400">الحالة</th>
-                      <th className="p-3 text-gray-400">النتيجة</th>
-                      <th className="p-3 text-gray-400 text-center">النقاط</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {students.map((student) => (
-                      <tr key={student.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td className="p-3 font-bold text-white max-w-[120px] sm:max-w-[180px]">
-                          <span className="block truncate" title={student.name}>{student.name}</span>
-                        </td>
-                        <td className="p-3 text-gray-400 text-xs hidden sm:table-cell max-w-[160px]">
-                          <span className="block truncate font-mono" title={student.email || ""}>{student.email || "—"}</span>
-                        </td>
-                        <td className="p-3 text-gray-300">
-                          {student.lastAnswer ? `تمت الإجابة (${student.lastAnswer})` : "في الانتظار"}
-                        </td>
-                        <td className="p-3 font-bold">
-                          {student.isCorrect === true && <span className="text-green-500">✓ صح</span>}
-                          {student.isCorrect === false && <span className="text-red-500">✗ خطأ</span>}
-                          {student.isCorrect === null && student.lastAnswer && <span className="text-amber-500">قيد الانتظار</span>}
-                        </td>
-                        <td className="p-3 text-center font-mono font-bold text-blue-400">{student.score}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

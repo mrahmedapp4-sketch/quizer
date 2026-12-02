@@ -46,7 +46,7 @@ const actionLabels: Record<string, string> = {
   reset_quiz: "بدء سؤال جديد",
 };
 
-export default function StudentDatabasePanel({ onStudentsChanged }: { onStudentsChanged?: () => void }) {
+export default function StudentDatabasePanel({ onStudentsChanged, section = "all" }: { onStudentsChanged?: () => void; section?: "all" | "students" | "audit" }) {
   const { toast } = useToast();
   const [students, setStudents] = useState<Student[]>([]);
   const [search, setSearch] = useState("");
@@ -129,98 +129,183 @@ export default function StudentDatabasePanel({ onStudentsChanged }: { onStudents
     [student.name, student.username ?? "", student.email ?? ""].some((value) => value.toLowerCase().includes(query)),
   );
   const activeCount = students.filter((student) => !student.archivedAt).length;
+  const gradeLabel = (grade?: string | null) =>
+    grade === "third_secondary" ? "الثالث الثانوي" : grade === "second_secondary" ? "الثاني الثانوي" : "—";
+  const formatTime = (ts: string) =>
+    new Intl.DateTimeFormat("ar-EG", { dateStyle: "short", timeStyle: "short" }).format(new Date(ts));
+
+  const showStudents = section === "all" || section === "students";
+  const showAudit = section === "all" || section === "audit";
 
   return (
     <>
-      <section className="lg:col-span-12 glass-panel p-6" dir="rtl">
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-amber-400/10 text-amber-300"><Database className="w-6 h-6" /></div>
-            <div>
-              <h2 className="text-xl font-bold text-white">إدارة قاعدة بيانات الطلاب</h2>
-              <p className="text-sm text-zinc-400">من المضيف: بحث، إضافة نقاط، وإدارة الحسابات</p>
+      {showStudents && (
+      <section className="lg:col-span-12 glass-panel p-4 sm:p-6" dir="rtl">
+        <div className="flex items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-[#ff9f0a]/15 text-[#ffb340] flex items-center justify-center"><Database className="w-5 h-5" /></div>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold text-white">قاعدة بيانات الطلاب</h2>
+              <p className="text-xs sm:text-sm text-secondary-apple">بحث، إضافة نقاط، وإدارة الحسابات</p>
             </div>
           </div>
-          <Button type="button" onClick={resetDatabase} disabled={resetting} className="bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-400/30 rounded-xl font-bold">
-            <Trash2 className="w-4 h-4 ml-2" /> {resetting ? "جاري التنظيف..." : "تنظيف قاعدة البيانات"}
-          </Button>
+          <button
+            type="button"
+            onClick={resetDatabase}
+            disabled={resetting}
+            className="btn-glass h-10 px-3 shrink-0 text-sm !text-[#ff6961] hover:!bg-[#ff453a]/15"
+            aria-label="تنظيف قاعدة البيانات"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span className="hidden sm:inline">{resetting ? "جاري التنظيف..." : "تنظيف قاعدة البيانات"}</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4"><div className="text-xs text-zinc-400">كل الحسابات</div><div className="text-2xl font-black text-white">{students.length}</div></div>
-          <div className="rounded-2xl bg-green-500/10 border border-green-400/20 p-4"><div className="text-xs text-green-300">النشطة</div><div className="text-2xl font-black text-green-200">{activeCount}</div></div>
-          <div className="rounded-2xl bg-zinc-500/10 border border-zinc-400/20 p-4"><div className="text-xs text-zinc-400">المؤرشفة</div><div className="text-2xl font-black text-zinc-200">{students.length - activeCount}</div></div>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5">
+          <div className="rounded-2xl glass-subtle p-3 sm:p-4"><div className="text-[11px] sm:text-xs text-secondary-apple">كل الحسابات</div><div className="text-xl sm:text-2xl font-black text-white tabular-nums">{students.length}</div></div>
+          <div className="rounded-2xl bg-[#30d158]/10 border border-[#30d158]/25 p-3 sm:p-4"><div className="text-[11px] sm:text-xs text-[#30d158]">النشطة</div><div className="text-xl sm:text-2xl font-black text-white tabular-nums">{activeCount}</div></div>
+          <div className="rounded-2xl glass-subtle p-3 sm:p-4"><div className="text-[11px] sm:text-xs text-secondary-apple">المؤرشفة</div><div className="text-xl sm:text-2xl font-black text-white tabular-nums">{students.length - activeCount}</div></div>
         </div>
 
-        <div className="relative mb-5">
-          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم الطالب أو اسم المستخدم أو البريد..." className="h-12 pr-12 bg-white/5 border-white/10 text-white placeholder:text-zinc-500 rounded-xl" />
+        <div className="relative mb-4 sm:mb-5">
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/35 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="ابحث بالاسم أو اسم المستخدم أو البريد..."
+            className="field !h-12 pr-12"
+          />
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
-          <table className="w-full text-right min-w-[760px]">
-            <thead className="bg-white/5"><tr className="border-b border-white/10 text-xs text-zinc-400">
+        {/* Phones: one card per student */}
+        <div className="md:hidden space-y-2">
+          {filtered.map((student) => (
+            <div key={student.id} className="rounded-2xl glass-subtle p-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-b from-white/20 to-white/5 border border-white/15 flex items-center justify-center font-black text-white">
+                  {student.name?.charAt(0)?.toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-white truncate">{student.name}</p>
+                  <p className="text-xs text-secondary-apple truncate">
+                    <span dir="ltr">{student.username || "—"}</span> · {gradeLabel(student.grade)}
+                  </p>
+                </div>
+                <div className="text-left shrink-0">
+                  <div className="font-black text-white text-lg tabular-nums leading-none">{student.score}</div>
+                  <span className={cn("text-[10px] font-bold", student.archivedAt ? "text-white/40" : "text-[#30d158]")}>
+                    {student.archivedAt ? "مؤرشف" : "نشط"}
+                  </span>
+                </div>
+              </div>
+              {!student.archivedAt && (
+                <div className="grid grid-cols-[1fr_1fr_auto] gap-2 mt-3">
+                  <button type="button" onClick={() => addPoint(student)} className="btn-glass h-10 text-sm !text-[#0a84ff]">
+                    <Plus className="w-4 h-4" /> نقطة
+                  </button>
+                  <button type="button" onClick={() => { setPasswordStudent(student); setNewPassword(""); }} className="btn-glass h-10 text-sm">
+                    <KeyRound className="w-4 h-4" /> كلمة مرور
+                  </button>
+                  <button type="button" onClick={() => archiveStudent(student)} className="btn-glass h-10 w-10 !text-[#ff6961]" aria-label={`أرشفة ${student.name}`}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+          {!loading && filtered.length === 0 && <p className="py-8 text-center text-sm text-tertiary-apple">لا يوجد طلاب مطابقون للبحث</p>}
+        </div>
+
+        {/* Tablets / desktop: table */}
+        <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10">
+          <table className="w-full text-right">
+            <thead className="bg-white/5"><tr className="border-b border-white/10 text-xs text-tertiary-apple">
               <th className="p-4">الطالب</th><th className="p-4">اسم المستخدم</th><th className="p-4">الصف</th><th className="p-4 text-center">النقاط</th><th className="p-4">الحالة</th><th className="p-4 text-center">الإجراءات</th>
             </tr></thead>
             <tbody>
               {filtered.map((student) => (
                 <tr key={student.id} className="border-b border-white/5 last:border-0 hover:bg-white/5">
-                  <td className="p-4"><div className="flex items-center gap-2 text-white font-bold"><UserRound className="w-4 h-4 text-primary" />{student.name}</div></td>
-                  <td className="p-4 font-mono text-sm text-amber-200">{student.username || "—"}</td>
-                  <td className="p-4 text-sm text-zinc-300">{student.grade === "third_secondary" ? "الثالث الثانوي" : student.grade === "second_secondary" ? "الثاني الثانوي" : "—"}</td>
-                  <td className="p-4 text-center font-black text-primary">{student.score}</td>
-                  <td className="p-4"><span className={cn("rounded-full px-3 py-1 text-xs font-bold", student.archivedAt ? "bg-zinc-700 text-zinc-300" : "bg-green-500/15 text-green-300")}>{student.archivedAt ? "مؤرشف" : "نشط"}</span></td>
-                  <td className="p-4">{student.archivedAt ? <span className="text-xs text-zinc-500">لا توجد إجراءات</span> : <div className="flex items-center justify-center gap-2">
-                    <Button type="button" onClick={() => addPoint(student)} className="h-9 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30"><Plus className="w-4 h-4 ml-1" /> نقطة</Button>
-                    <Button type="button" onClick={() => { setPasswordStudent(student); setNewPassword(""); }} className="h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white"><KeyRound className="w-4 h-4 ml-1" /> كلمة مرور</Button>
-                    <Button type="button" onClick={() => archiveStudent(student)} className="h-9 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-400/20"><Trash2 className="w-4 h-4" /></Button>
+                  <td className="p-4"><div className="flex items-center gap-2 text-white font-bold"><UserRound className="w-4 h-4 text-[#0a84ff]" />{student.name}</div></td>
+                  <td className="p-4 text-sm text-secondary-apple" dir="ltr">{student.username || "—"}</td>
+                  <td className="p-4 text-sm text-secondary-apple">{gradeLabel(student.grade)}</td>
+                  <td className="p-4 text-center font-black text-white tabular-nums">{student.score}</td>
+                  <td className="p-4"><span className={cn("rounded-full px-3 py-1 text-xs font-bold", student.archivedAt ? "bg-white/10 text-white/50" : "bg-[#30d158]/15 text-[#30d158]")}>{student.archivedAt ? "مؤرشف" : "نشط"}</span></td>
+                  <td className="p-4">{student.archivedAt ? <span className="text-xs text-tertiary-apple">لا توجد إجراءات</span> : <div className="flex items-center justify-center gap-2">
+                    <button type="button" onClick={() => addPoint(student)} className="btn-glass h-9 px-3 text-sm !text-[#0a84ff]"><Plus className="w-4 h-4" /> نقطة</button>
+                    <button type="button" onClick={() => { setPasswordStudent(student); setNewPassword(""); }} className="btn-glass h-9 px-3 text-sm"><KeyRound className="w-4 h-4" /> كلمة مرور</button>
+                    <button type="button" onClick={() => archiveStudent(student)} className="btn-glass h-9 w-9 !text-[#ff6961]" aria-label={`أرشفة ${student.name}`}><Trash2 className="w-4 h-4" /></button>
                   </div>}</td>
                 </tr>
               ))}
-              {!loading && filtered.length === 0 && <tr><td colSpan={6} className="p-10 text-center text-zinc-500">لا يوجد طلاب مطابقون للبحث</td></tr>}
+              {!loading && filtered.length === 0 && <tr><td colSpan={6} className="p-10 text-center text-tertiary-apple">لا يوجد طلاب مطابقون للبحث</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-xs text-zinc-500">كلمات المرور لا تظهر؛ يمكن للمضيف تعيين كلمة مرور جديدة فقط.</p>
+        <p className="mt-4 text-xs text-tertiary-apple">كلمات المرور لا تظهر؛ يمكن للمضيف تعيين كلمة مرور جديدة فقط.</p>
       </section>
+      )}
 
-      <section className="lg:col-span-12 glass-panel p-6" dir="rtl">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="p-3 rounded-2xl bg-sky-400/10 text-sky-300"><ClipboardList className="w-6 h-6" /></div>
+      {showAudit && (
+      <section className="lg:col-span-12 glass-panel p-4 sm:p-6" dir="rtl">
+        <div className="flex items-center gap-3 mb-4 sm:mb-5">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-[#64d2ff]/15 text-[#64d2ff] flex items-center justify-center"><ClipboardList className="w-5 h-5" /></div>
           <div>
-            <h2 className="text-xl font-bold text-white">سجل عمليات المضيف</h2>
-            <p className="text-sm text-zinc-400">سجل دائم لآخر العمليات الإدارية وتسجيلات الدخول</p>
+            <h2 className="text-lg sm:text-xl font-bold text-white">سجل العمليات</h2>
+            <p className="text-xs sm:text-sm text-secondary-apple">آخر العمليات الإدارية وتسجيلات الدخول</p>
           </div>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
-          <table className="w-full text-right min-w-[760px]">
+
+        {/* Phones: compact timeline rows */}
+        <div className="md:hidden sheet-group">
+          {auditEntries.map((entry) => (
+            <div key={entry.id} className="sheet-row !min-h-0 !py-3 !items-start !gap-3 !font-normal !text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-white truncate">{actionLabels[entry.action] ?? entry.action}</span>
+                  <span className="text-[11px] text-tertiary-apple shrink-0 tabular-nums">{formatTime(entry.timestamp)}</span>
+                </div>
+                <p className="text-xs text-secondary-apple mt-0.5">
+                  <span className="text-[#64d2ff]">{actorLabels[entry.actor] ?? entry.actor}</span>
+                  {entry.details ? <> · {entry.details}</> : null}
+                </p>
+              </div>
+            </div>
+          ))}
+          {auditEntries.length === 0 && <p className="p-8 text-center text-sm text-tertiary-apple">لا توجد عمليات مسجلة بعد</p>}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10">
+          <table className="w-full text-right">
             <thead className="bg-white/5">
-              <tr className="border-b border-white/10 text-xs text-zinc-400">
+              <tr className="border-b border-white/10 text-xs text-tertiary-apple">
                 <th className="p-4">الوقت</th><th className="p-4">الفاعل</th><th className="p-4">العملية</th><th className="p-4">التفاصيل</th>
               </tr>
             </thead>
             <tbody>
               {auditEntries.map((entry) => (
                 <tr key={entry.id} className="border-b border-white/5 last:border-0 hover:bg-white/5">
-                  <td className="p-4 text-xs text-zinc-400 whitespace-nowrap">
-                    {new Intl.DateTimeFormat("ar-EG", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.timestamp))}
-                  </td>
-                  <td className="p-4 text-sm font-bold text-sky-200">{actorLabels[entry.actor] ?? entry.actor}</td>
+                  <td className="p-4 text-xs text-tertiary-apple whitespace-nowrap tabular-nums">{formatTime(entry.timestamp)}</td>
+                  <td className="p-4 text-sm font-bold text-[#64d2ff]">{actorLabels[entry.actor] ?? entry.actor}</td>
                   <td className="p-4 text-sm text-white">{actionLabels[entry.action] ?? entry.action}</td>
-                  <td className="p-4 text-sm text-zinc-300">{entry.details || "—"}</td>
+                  <td className="p-4 text-sm text-secondary-apple">{entry.details || "—"}</td>
                 </tr>
               ))}
-              {auditEntries.length === 0 && <tr><td colSpan={4} className="p-10 text-center text-zinc-500">لا توجد عمليات مسجلة بعد</td></tr>}
+              {auditEntries.length === 0 && <tr><td colSpan={4} className="p-10 text-center text-tertiary-apple">لا توجد عمليات مسجلة بعد</td></tr>}
             </tbody>
           </table>
         </div>
       </section>
+      )}
 
       <Dialog open={passwordStudent !== null} onOpenChange={(open) => !open && setPasswordStudent(null)}>
-        <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-sm rounded-3xl" dir="rtl">
-          <DialogHeader><DialogTitle className="text-xl font-bold text-center text-white">تغيير كلمة مرور الطالب</DialogTitle><DialogDescription className="text-center text-gray-400">{passwordStudent?.name} · {passwordStudent?.username || "بدون اسم مستخدم"}</DialogDescription></DialogHeader>
-          <Input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" className="bg-white/5 border-white/10 text-white h-12 rounded-xl my-4" autoFocus />
-          <DialogFooter className="gap-2 sm:gap-0"><Button variant="outline" onClick={() => setPasswordStudent(null)} className="rounded-xl border-white/10 hover:bg-white/5 text-white h-12">إلغاء</Button><Button onClick={savePassword} disabled={newPassword.length < 6} className="rounded-xl bg-primary text-primary-foreground font-bold h-12">حفظ كلمة المرور</Button></DialogFooter>
+        <DialogContent className="bg-[#1c1c1e] border-white/10 text-white w-[92vw] max-w-sm rounded-3xl" dir="rtl">
+          <DialogHeader><DialogTitle className="text-xl font-bold text-center text-white">تغيير كلمة مرور الطالب</DialogTitle><DialogDescription className="text-center text-secondary-apple">{passwordStudent?.name} · {passwordStudent?.username || "بدون اسم مستخدم"}</DialogDescription></DialogHeader>
+          <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" className="field my-4" autoFocus />
+          <DialogFooter className="flex-row gap-2">
+            <button onClick={() => setPasswordStudent(null)} className="btn-glass flex-1 h-12">إلغاء</button>
+            <button onClick={savePassword} disabled={newPassword.length < 6} className="btn-primary flex-1 !min-h-[3rem] h-12 !text-base">حفظ</button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

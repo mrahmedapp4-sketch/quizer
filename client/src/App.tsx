@@ -42,7 +42,9 @@ function App() {
       <TooltipProvider>
         <div className="relative min-h-screen">
           <Router />
-          <footer className="fixed bottom-4 right-4 text-[10px] md:text-xs text-muted-foreground/50 font-medium pointer-events-none z-[100] text-right">
+          {/* Pinned to the corner on desktop; on phones it would sit on top of
+              buttons and lists, so there it flows after the page content. */}
+          <footer className="px-4 pb-safe pt-2 text-center text-[10px] text-white/30 font-medium pointer-events-none md:fixed md:bottom-4 md:right-4 md:p-0 md:text-xs md:text-right md:z-[100]">
             Made by Ahmed Abdelwahab • The app will update automatically
           </footer>
         </div>
