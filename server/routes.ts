@@ -10,9 +10,7 @@ import { loadCounters, saveCounters } from "./counters";
 import { loadEmails, saveEmails, addOrUpdateEmail, type SavedEmail } from "./emails";
 import { createAuthToken, createStaffAuthToken, hashPassword, readAuthToken, readStaffAuthToken, verifyPassword, type StaffRole } from "./auth";
 import { getAuditEntries, recordAudit, type AuditEntry } from "./audit";
-
-const TEACHER_PASSWORD = "246802";
-const HOST_PASSWORD = "123789";
+import { updateStaffPassword, verifyHostPassword, verifyTeacherPassword } from "./staff-passwords";
 
 // Google OAuth Config
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
@@ -259,7 +257,8 @@ export async function registerRoutes(
 
   // Teacher APIs
   app.post("/api/host/login", (req, res) => {
-    if (req.body?.password === HOST_PASSWORD) {
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (verifyHostPassword(password)) {
       (req.session as any).hostAuthenticated = true;
       rememberStaff(res, "host");
       return req.session.save((error) => {
@@ -285,6 +284,26 @@ export async function registerRoutes(
     res.json(getAuditEntries(Number.isFinite(requestedLimit) ? requestedLimit : 200));
   });
 
+  app.post("/api/host/passwords", requireHost, (req, res) => {
+    const role = req.body?.role;
+    const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword.trim() : "";
+
+    if (role !== "teacher" && role !== "host") {
+      return res.status(400).json({ message: "نوع الحساب غير صحيح" });
+    }
+    if (newPassword.length < 4 || newPassword.length > 100) {
+      return res.status(400).json({ message: "كلمة المرور يجب أن تكون من 4 إلى 100 حرف" });
+    }
+
+    updateStaffPassword(role, newPassword);
+    recordAudit({
+      actor: "host",
+      action: role === "teacher" ? "change_teacher_password" : "change_host_password",
+      details: role === "teacher" ? "تم تغيير كلمة مرور المعلم" : "تم تغيير كلمة مرور المضيف",
+    });
+    return res.json({ success: true });
+  });
+
   app.post("/api/host/logout", (req, res) => {
     (req.session as any).hostAuthenticated = false;
     forgetStaff(res);
@@ -292,8 +311,8 @@ export async function registerRoutes(
   });
 
   app.post(api.teacher.login.path, (req, res) => {
-    const { password } = req.body;
-    if (password === TEACHER_PASSWORD) {
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (verifyTeacherPassword(password)) {
       (req.session as any).teacherAuthenticated = true;
       rememberStaff(res, "teacher");
       req.session.save((error) => {

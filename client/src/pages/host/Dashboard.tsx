@@ -3,14 +3,20 @@ import { useSocket } from "@/hooks/use-socket";
 import { useStudentsList } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Users, ShieldCheck, LogIn, Trash2, ChevronRight, Mail, Copy, Check } from "lucide-react";
+import { Trophy, Users, ShieldCheck, LogIn, Trash2, ChevronRight, Mail, Copy, Check, KeyRound, Eye, EyeOff } from "lucide-react";
 import { Student } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
 import StudentDatabasePanel from "@/components/StudentDatabasePanel";
 
-type HostTab = "live" | "students" | "audit" | "emails";
-const tabLabels: Record<HostTab, string> = { live: "مباشر", students: "الطلاب", audit: "السجل", emails: "الإيميلات" };
+type HostTab = "live" | "students" | "audit" | "emails" | "settings";
+const tabLabels: Record<HostTab, string> = {
+  live: "مباشر",
+  students: "الطلاب",
+  audit: "السجل",
+  emails: "الإيميلات",
+  settings: "الإعدادات",
+};
 
 interface Counters {
   joinCount: number;
@@ -32,6 +38,101 @@ function AnimatedCounter({ value }: { value: number }) {
         {value}
       </motion.span>
     </AnimatePresence>
+  );
+}
+
+function PasswordChangeForm({
+  role,
+  title,
+  description,
+}: {
+  role: "teacher" | "host";
+  title: string;
+  description: string;
+}) {
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newPassword.trim();
+    if (trimmed.length < 4) {
+      setFeedback({ type: "error", text: "كلمة المرور يجب أن تكون 4 أحرف على الأقل" });
+      return;
+    }
+
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/host/passwords", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ role, newPassword: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.message || "تعذر تحديث كلمة المرور" });
+        return;
+      }
+      setNewPassword("");
+      setFeedback({ type: "success", text: "تم حفظ كلمة المرور الجديدة بنجاح" });
+    } catch {
+      setFeedback({ type: "error", text: "حدث خطأ في الاتصال بالسيرفر" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="glass rounded-[1.2rem] p-4 sm:p-5 space-y-3">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-[#ff9f0a]/15 border border-[#ff9f0a]/30 flex items-center justify-center shrink-0 text-[#ff9f0a]">
+          <KeyRound className="w-5 h-5" />
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-white font-bold text-base">{title}</h3>
+          <p className="text-xs text-secondary-apple mt-0.5">{description}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="relative flex-1">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="أدخل كلمة المرور الجديدة"
+            dir="ltr"
+            autoComplete="new-password"
+            className="w-full h-11 rounded-xl bg-white/[0.06] border border-white/15 px-3.5 pl-10 text-white placeholder:text-white/35 text-sm focus:outline-none focus:border-[#ff9f0a]/60"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white p-1"
+          >
+            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-11 px-5 rounded-xl bg-gradient-to-b from-[#ffb340] to-[#ff7a0a] text-white font-bold text-sm shrink-0 disabled:opacity-50"
+        >
+          {saving ? "جاري الحفظ..." : "حفظ"}
+        </button>
+      </div>
+
+      {feedback && (
+        <p className={cn("text-xs font-semibold", feedback.type === "success" ? "text-[#30d158]" : "text-[#ff6961]")}>
+          {feedback.text}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -327,6 +428,30 @@ export default function HostDashboard() {
                 ))}
               </div>
             )}
+          </section>
+        )}
+
+        {tab === "settings" && (
+          <section className="glass-panel p-4 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-white">إعدادات كلمات المرور</h2>
+              <p className="text-xs text-secondary-apple mt-0.5">
+                تغيير كلمة مرور الدخول للوحة المعلم أو لوحة المضيف (يُحفظ فوراً في السيرفر)
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <PasswordChangeForm
+                role="teacher"
+                title="كلمة مرور المعلم"
+                description="تُستخدم لتسجيل الدخول إلى لوحة تحكم المعلم (/teacher/login)"
+              />
+              <PasswordChangeForm
+                role="host"
+                title="كلمة مرور المضيف"
+                description="تُستخدم لتسجيل الدخول إلى لوحة المضيف (/host/login)"
+              />
+            </div>
           </section>
         )}
       </div>
