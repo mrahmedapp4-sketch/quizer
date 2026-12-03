@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -39,17 +42,25 @@ jobs:
         run: pnpm run build
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        run: pnpm exec cap sync android
 
       - name: Build Debug APK
         run: |
           chmod +x android/gradlew
           cd android
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../MrAhmedQuiz.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MrAhmedQuiz-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: MrAhmedQuiz.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-apk --yes || true
+          gh release create latest-apk MrAhmedQuiz.apk --title "Mr. Ahmed Quiz APK (Latest)" --notes "Latest Android APK build for https://ahmedapp.up.railway.app"
