@@ -38,12 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build web assets
-        run: pnpm run build
-
-      - name: Sync Capacitor Android
-        run: pnpm exec cap sync android
-
       - name: Build Debug APK
         run: |
           chmod +x android/gradlew
