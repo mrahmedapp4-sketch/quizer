@@ -190,9 +190,16 @@ export function fireConfetti(big = false) {
   }
 }
 
-/** Short haptic tick on devices that support it. */
+/** Short haptic tick on devices that support it (uses native Android bridge in APK). */
 export function vibrate(pattern: number | number[]) {
   try {
+    const androidHaptics = (
+      window as unknown as { AndroidHaptics?: { vibrate?: (payload: string) => void } }
+    ).AndroidHaptics;
+    if (androidHaptics?.vibrate) {
+      androidHaptics.vibrate(JSON.stringify(pattern));
+      return;
+    }
     navigator.vibrate?.(pattern);
   } catch {
     /* unsupported */

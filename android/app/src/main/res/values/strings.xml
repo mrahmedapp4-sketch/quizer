@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mr. Ahmed Quiz</string>
+    <string name="title_activity_main">Mr. Ahmed Quiz</string>
+    <string name="package_name">com.mrahmed.quizer</string>
+    <string name="custom_url_scheme">com.mrahmed.quizer</string>
+</resources>
