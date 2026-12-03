@@ -12,5 +12,556 @@
     "details": "دخول ناجح إلى لوحة المدرس",
     "id": 2,
     "timestamp": "2026-09-08T11:50:27.152Z"
+  },
+  {
+    "actor": "student",
+    "action": "student_register",
+    "target": "student:149",
+    "details": "إنشاء حساب الطالب abdelwahab",
+    "id": 3,
+    "timestamp": "2026-12-02T18:04:52.577Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "teacher_login",
+    "details": "دخول ناجح إلى لوحة المدرس",
+    "id": 4,
+    "timestamp": "2026-12-02T18:05:14.663Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 5,
+    "timestamp": "2026-12-02T18:05:17.804Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 6,
+    "timestamp": "2026-12-02T18:12:00.131Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 7,
+    "timestamp": "2026-12-02T18:12:01.128Z"
+  },
+  {
+    "actor": "student",
+    "action": "student_login",
+    "target": "student:149",
+    "details": "دخول الطالب abdelwahab",
+    "id": 8,
+    "timestamp": "2026-12-02T18:16:11.034Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 9,
+    "timestamp": "2026-12-02T18:16:20.353Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 10,
+    "timestamp": "2026-12-02T18:16:21.657Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 11,
+    "timestamp": "2026-12-02T18:40:40.656Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 12,
+    "timestamp": "2026-12-02T18:40:43.693Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 13,
+    "timestamp": "2026-12-02T18:40:44.813Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 14,
+    "timestamp": "2026-12-02T18:41:01.637Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 15,
+    "timestamp": "2026-12-02T18:41:02.677Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 16,
+    "timestamp": "2026-12-02T18:41:20.140Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 17,
+    "timestamp": "2026-12-02T18:47:39.928Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "teacher_login",
+    "details": "دخول ناجح إلى لوحة المدرس",
+    "id": 18,
+    "timestamp": "2026-12-02T19:01:00.145Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "archive_student",
+    "target": "student:149",
+    "details": "أرشفة الحساب abdelwahab",
+    "id": 19,
+    "timestamp": "2026-12-02T19:29:25.522Z"
+  },
+  {
+    "actor": "student",
+    "action": "student_restore",
+    "target": "student:149",
+    "details": "إعادة تفعيل الحساب عند تسجيل الدخول",
+    "id": 20,
+    "timestamp": "2026-12-02T22:35:13.710Z"
+  },
+  {
+    "actor": "student",
+    "action": "student_login",
+    "target": "student:149",
+    "details": "دخول الطالب abdelwahab",
+    "id": 21,
+    "timestamp": "2026-12-02T22:35:13.712Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "teacher_login",
+    "details": "دخول ناجح إلى لوحة المدرس",
+    "id": 22,
+    "timestamp": "2026-12-02T22:35:46.838Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 23,
+    "timestamp": "2026-12-02T22:35:50.413Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 24,
+    "timestamp": "2026-12-02T22:35:52.533Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 25,
+    "timestamp": "2026-12-02T22:36:07.359Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 26,
+    "timestamp": "2026-12-02T22:36:08.078Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 27,
+    "timestamp": "2026-12-02T22:36:15.990Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 28,
+    "timestamp": "2026-12-02T22:36:16.598Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 29,
+    "timestamp": "2026-12-02T22:36:31.477Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 30,
+    "timestamp": "2026-12-02T22:36:31.981Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 31,
+    "timestamp": "2026-12-02T22:36:47.749Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 32,
+    "timestamp": "2026-12-02T22:36:48.246Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 33,
+    "timestamp": "2026-12-02T22:36:54.565Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 34,
+    "timestamp": "2026-12-02T22:36:55.094Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "reset_quiz",
+    "details": "بدء سؤال جديد مع الاحتفاظ بالنقاط",
+    "id": 35,
+    "timestamp": "2026-12-02T22:37:23.502Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 36,
+    "timestamp": "2026-12-02T22:45:19.072Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 37,
+    "timestamp": "2026-12-02T22:45:19.645Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 38,
+    "timestamp": "2026-12-02T22:45:20.206Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 39,
+    "timestamp": "2026-12-02T22:45:20.621Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 40,
+    "timestamp": "2026-12-02T22:45:20.933Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 41,
+    "timestamp": "2026-12-02T22:45:21.247Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 42,
+    "timestamp": "2026-12-02T22:45:21.529Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 43,
+    "timestamp": "2026-12-02T22:45:21.759Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 44,
+    "timestamp": "2026-12-02T22:45:22.021Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 45,
+    "timestamp": "2026-12-02T22:45:22.265Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 46,
+    "timestamp": "2026-12-02T22:45:22.513Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 47,
+    "timestamp": "2026-12-02T22:45:22.736Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 48,
+    "timestamp": "2026-12-02T22:45:22.959Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 49,
+    "timestamp": "2026-12-02T22:45:23.222Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 50,
+    "timestamp": "2026-12-02T22:45:23.453Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 51,
+    "timestamp": "2026-12-02T22:45:24.080Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 52,
+    "timestamp": "2026-12-02T22:45:24.350Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 53,
+    "timestamp": "2026-12-02T22:45:24.837Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 54,
+    "timestamp": "2026-12-02T22:45:25.064Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 55,
+    "timestamp": "2026-12-02T22:45:25.349Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 56,
+    "timestamp": "2026-12-02T22:45:26.263Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 57,
+    "timestamp": "2026-12-02T22:45:26.582Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 58,
+    "timestamp": "2026-12-02T22:45:26.935Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 59,
+    "timestamp": "2026-12-02T22:45:27.231Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 60,
+    "timestamp": "2026-12-02T22:45:27.530Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 61,
+    "timestamp": "2026-12-02T22:45:27.733Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 62,
+    "timestamp": "2026-12-02T22:45:28.047Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 63,
+    "timestamp": "2026-12-02T22:45:28.549Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 64,
+    "timestamp": "2026-12-02T22:45:29.080Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 65,
+    "timestamp": "2026-12-02T22:45:29.329Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 66,
+    "timestamp": "2026-12-02T22:45:30.862Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 67,
+    "timestamp": "2026-12-02T22:45:31.389Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 68,
+    "timestamp": "2026-12-02T22:45:31.961Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 69,
+    "timestamp": "2026-12-02T22:45:32.205Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 70,
+    "timestamp": "2026-12-02T22:45:32.806Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 71,
+    "timestamp": "2026-12-02T22:45:33.065Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 72,
+    "timestamp": "2026-12-02T22:45:33.333Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 73,
+    "timestamp": "2026-12-02T22:45:33.982Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 74,
+    "timestamp": "2026-12-02T22:45:34.576Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 75,
+    "timestamp": "2026-12-02T22:45:34.869Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 76,
+    "timestamp": "2026-12-02T22:45:35.349Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 77,
+    "timestamp": "2026-12-02T22:45:36.695Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 78,
+    "timestamp": "2026-12-02T22:45:37.270Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 79,
+    "timestamp": "2026-12-02T22:45:37.599Z"
+  },
+  {
+    "actor": "teacher",
+    "action": "set_answer",
+    "details": "تحديد إجابة السؤال وتصحيح الإجابات السابقة",
+    "id": 80,
+    "timestamp": "2026-12-02T22:45:37.938Z"
   }
 ]

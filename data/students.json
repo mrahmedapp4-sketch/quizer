@@ -16,7 +16,8 @@
     "correctAnswersCount": 21,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "Mohanad",
@@ -35,7 +36,8 @@
     "correctAnswersCount": 17,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "Hagar",
@@ -54,7 +56,8 @@
     "correctAnswersCount": 18,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "Naaiem",
@@ -73,7 +76,8 @@
     "correctAnswersCount": 14,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "Marwan",
@@ -92,7 +96,8 @@
     "correctAnswersCount": 17,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "AhmedFahmy",
@@ -111,7 +116,8 @@
     "correctAnswersCount": 19,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "همس",
@@ -130,7 +136,8 @@
     "correctAnswersCount": 20,
     "createdAt": "2026-08-30T12:44:28.365Z",
     "updatedAt": "2026-08-30T14:19:59.026Z",
-    "archivedAt": "2026-08-30T14:19:59.026Z"
+    "archivedAt": "2026-08-30T14:19:59.026Z",
+    "sessionScore": 0
   },
   {
     "name": "سلمي محمد ابراهيم",
@@ -149,7 +156,8 @@
     "correctAnswersCount": 21,
     "createdAt": "2026-08-30T17:40:27.811Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
-    "archivedAt": "2026-08-30T19:06:53.158Z"
+    "archivedAt": "2026-08-30T19:06:53.158Z",
+    "sessionScore": 0
   },
   {
     "name": "farida haytham",
@@ -167,7 +175,8 @@
     "createdAt": "2026-08-30T17:40:51.035Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "Arwa",
@@ -185,7 +194,8 @@
     "createdAt": "2026-08-30T17:40:52.863Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "Ziad mohamed ahmed",
@@ -203,7 +213,8 @@
     "createdAt": "2026-08-30T17:41:10.536Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "TAHOON",
@@ -221,7 +232,8 @@
     "createdAt": "2026-08-30T17:41:22.771Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "Mohamed Ehab",
@@ -239,7 +251,8 @@
     "createdAt": "2026-08-30T17:41:51.730Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "Asser",
@@ -257,7 +270,8 @@
     "createdAt": "2026-08-30T17:43:09.097Z",
     "updatedAt": "2026-08-30T19:06:20.326Z",
     "archivedAt": "2026-08-30T19:06:53.158Z",
-    "responseTime": null
+    "responseTime": null,
+    "sessionScore": 0
   },
   {
     "name": "Menna't Allah",
@@ -276,7 +290,8 @@
     "correctAnswersCount": 0,
     "createdAt": "2026-08-30T19:04:05.303Z",
     "updatedAt": "2026-08-30T19:06:20.013Z",
-    "archivedAt": "2026-08-30T19:06:20.013Z"
+    "archivedAt": "2026-08-30T19:06:20.013Z",
+    "sessionScore": 0
   },
   {
     "name": "MennatAllah",
@@ -295,7 +310,8 @@
     "correctAnswersCount": 0,
     "createdAt": "2026-08-30T19:09:20.391Z",
     "updatedAt": "2026-08-30T19:10:35.967Z",
-    "archivedAt": "2026-08-30T19:10:35.967Z"
+    "archivedAt": "2026-08-30T19:10:35.967Z",
+    "sessionScore": 0
   },
   {
     "name": "00p9",
@@ -314,7 +330,8 @@
     "correctAnswersCount": 0,
     "createdAt": "2026-08-30T19:12:22.404Z",
     "updatedAt": "2026-09-07T10:23:47.596Z",
-    "archivedAt": "2026-09-07T10:23:47.596Z"
+    "archivedAt": "2026-09-07T10:23:47.596Z",
+    "sessionScore": 0
   },
   {
     "name": "MennatAllah",
@@ -333,7 +350,8 @@
     "correctAnswersCount": 0,
     "createdAt": "2026-08-30T19:12:37.366Z",
     "updatedAt": "2026-08-30T19:14:35.148Z",
-    "archivedAt": "2026-08-30T19:14:35.148Z"
+    "archivedAt": "2026-08-30T19:14:35.148Z",
+    "sessionScore": 0
   },
   {
     "name": "Menna",
@@ -352,6 +370,27 @@
     "correctAnswersCount": 0,
     "createdAt": "2026-08-30T19:20:46.485Z",
     "updatedAt": "2026-09-07T10:23:47.596Z",
-    "archivedAt": "2026-09-07T10:23:47.596Z"
+    "archivedAt": "2026-09-07T10:23:47.596Z",
+    "sessionScore": 0
+  },
+  {
+    "name": "abdelwahab",
+    "username": "abdelwahab",
+    "grade": "second_secondary",
+    "passwordHash": "84ac040d33f35fc47e71382b9ab65d84:6de376e3776f1be4f3e56e7041703002cf0ac89db5bad9dc0ce9c9626431253abfc7517127bc2ab40c9151f97eaa5bbe108262c747f061020ef866e7bb19a6a7",
+    "id": 149,
+    "email": null,
+    "score": 88,
+    "sessionScore": 88,
+    "lastAnswer": null,
+    "isCorrect": null,
+    "responseTime": null,
+    "googleId": null,
+    "consecutiveCorrect": 0,
+    "totalAnswers": 13,
+    "correctAnswersCount": 9,
+    "createdAt": "2026-12-02T18:04:52.573Z",
+    "updatedAt": "2026-12-02T22:36:57.593Z",
+    "archivedAt": null
   }
 ]

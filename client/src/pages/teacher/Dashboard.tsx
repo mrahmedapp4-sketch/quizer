@@ -5,7 +5,9 @@ import { useStudentsList } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BigButton } from "@/components/BigButton";
 import { motion, AnimatePresence } from "framer-motion";
-import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, MoreHorizontal, Image as ImageIcon } from "lucide-react";
+import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, MoreHorizontal, Share2, Download, Image as ImageIcon } from "lucide-react";
+import { ResultsCard } from "@/components/ResultsCard";
+import { drawResultsImage } from "@/lib/resultsImage";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import {
   AlertDialog,
@@ -51,7 +53,6 @@ export default function TeacherDashboard() {
   const [pointAdjustValue, setPointAdjustValue] = useState<string>("0");
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [photos, setPhotos] = useState<Record<number, string>>({});
-  const resultsRef = useRef<HTMLDivElement>(null);
 
   const resetRefresh = () => {};
 
@@ -99,40 +100,132 @@ export default function TeacherDashboard() {
     });
   };
 
+  // ---- Results image -------------------------------------------------------
+  // The image is rendered from an off-screen, fixed-width <ResultsCard> (same
+  // look on every device) and cached while the report is open, so copy/share
+  // run instantly inside the tap. Browsers (Safari especially) refuse
+  // clipboard/share calls that happen seconds after the tap.
+  // Drawn directly with the canvas API (see lib/resultsImage.ts) instead of
+  // html2canvas, which mis-positioned and clipped Arabic names.
+  const renderResultsPng = (): Promise<Blob> =>
+    drawResultsImage({ students, photos, showAccuracy });
+
+  const [imageBusy, setImageBusy] = useState(false);
+  const pngJob = useRef<{ version: number; promise: Promise<Blob> } | null>(null);
+  // Bumped whenever the data changes, so a render of stale data is never reused.
+  const pngVersion = useRef(0);
+  const pngCache = useRef<{ version: number; blob: Blob } | null>(null);
+
+  const getResultsPng = () => {
+    const version = pngVersion.current;
+    if (pngCache.current?.version === version) return Promise.resolve(pngCache.current.blob);
+    if (!pngJob.current || pngJob.current.version !== version) {
+      const promise = renderResultsPng().then((b) => {
+        if (pngVersion.current === version) pngCache.current = { version, blob: b };
+        return b;
+      });
+      pngJob.current = { version, promise };
+      promise.finally(() => {
+        if (pngJob.current?.promise === promise) pngJob.current = null;
+      }).catch(() => {});
+    }
+    return pngJob.current.promise;
+  };
+
+  const resultsFileName = () => `نتائج-الحصة-${new Date().toISOString().slice(0, 10)}.png`;
+
+  const downloadPng = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = resultsFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
   const copyResultsImage = async () => {
-    if (!resultsRef.current) return;
+    setImageBusy(true);
+    // Start the clipboard write synchronously inside the tap, handing it a
+    // promise for the PNG (supported by Chrome/Edge/Safari).
+    const png = getResultsPng();
     try {
-      const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(resultsRef.current, {
-        backgroundColor: "#000000",
-        scale: 3,
-        useCORS: true,
-        logging: false,
-        allowTaint: true,
-        imageTimeout: 10000,
-      });
-      if (canvas) {
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          toast({
-            title: "تم نسخ الصورة!",
-            description: "تم نسخ صورة النتائج بجودة عالية - الصقها في أي مكان",
-          });
-        }, "image/png");
+      if (!window.isSecureContext || !navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+        throw new Error("clipboard unavailable");
       }
-    } catch (e) {
-      toast({
-        title: "تحذير",
-        description: "قم بحفظ الصورة بدلاً من النسخ (استخدم Print/Save PDF)",
-        variant: "destructive",
-      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      toast({ title: "تم نسخ الصورة", description: "الصقها في واتساب أو أي مكان" });
+    } catch {
+      // Clipboard not allowed here (e.g. http on the local network, or an
+      // older browser): save the image instead of failing silently.
+      try {
+        downloadPng(await png);
+        toast({ title: "تم حفظ الصورة", description: "المتصفح هنا مش بيسمح بنسخ الصور، فاتحفظت في التنزيلات" });
+      } catch {
+        toast({ title: "تعذر تجهيز الصورة", description: "جرّب تاني بعد ثانية", variant: "destructive" });
+      }
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  const canShareFiles =
+    typeof navigator !== "undefined" &&
+    !!navigator.canShare &&
+    (() => {
+      try {
+        return navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] });
+      } catch {
+        return false;
+      }
+    })();
+
+  const shareResultsImage = async () => {
+    setImageBusy(true);
+    try {
+      const blob = await getResultsPng();
+      const file = new File([blob], resultsFileName(), { type: "image/png" });
+      try {
+        await navigator.share({ files: [file], title: "نتائج الحصة" });
+      } catch (e: any) {
+        if (e?.name === "AbortError") return; // user closed the share sheet
+        downloadPng(blob);
+        toast({ title: "تم حفظ الصورة", description: "المشاركة مش متاحة، فاتحفظت في التنزيلات" });
+      }
+    } catch {
+      toast({ title: "تعذر تجهيز الصورة", description: "جرّب تاني بعد ثانية", variant: "destructive" });
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  const downloadResultsImage = async () => {
+    setImageBusy(true);
+    try {
+      downloadPng(await getResultsPng());
+    } catch {
+      toast({ title: "تعذر تجهيز الصورة", description: "جرّب تاني بعد ثانية", variant: "destructive" });
+    } finally {
+      setImageBusy(false);
     }
   };
 
   const [showEndReport, setShowEndReport] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+
+  // Pre-render the results image while the report is open (and re-render,
+  // debounced, if scores/photos change), so copy/share are instant.
+  useEffect(() => {
+    pngVersion.current++;
+    if (!showReport) return;
+    const t = window.setTimeout(() => {
+      getResultsPng().catch(() => {});
+    }, 700);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showReport, students, photos, showAccuracy]);
 
   const nextQuestion = () => {
     apiRequest("POST", "/api/teacher/reset").then(() => refetch());
@@ -303,168 +396,42 @@ export default function TeacherDashboard() {
                   تقرير النتائج
                 </button>
               </DialogTrigger>
-              <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-3xl w-[95vw] max-h-[90dvh] overflow-y-auto rounded-[2rem] p-0">
+              <DialogContent className="bg-[#141417] border-white/10 text-white w-[94vw] max-w-lg max-h-[90dvh] overflow-y-auto rounded-[1.75rem] p-0 gap-0">
+                <DialogTitle className="sr-only">تقرير النتائج</DialogTitle>
+                <DialogDescription className="sr-only">ترتيب الطلاب ونقاطهم، مع نسخ أو مشاركة الصورة</DialogDescription>
 
-                {/* Printable / screenshot area */}
-                <div ref={resultsRef} className="bg-[#0a0a0f]">
-                  {/* Header */}
-                  <div className="relative overflow-hidden px-8 pt-8 pb-4 text-center">
-                    <div className="absolute inset-0 bg-gradient-to-b from-yellow-500/10 via-primary/5 to-transparent pointer-events-none" />
-                    <div className="relative">
-                      <div className="flex items-center justify-center gap-3 mb-1">
-                        <Trophy className="w-8 h-8 text-yellow-400 drop-shadow-[0_0_12px_rgba(234,179,8,0.8)]" />
-                        <h2 className="text-3xl font-black text-white tracking-tight">لوحة الشرف</h2>
-                        <Trophy className="w-8 h-8 text-yellow-400 drop-shadow-[0_0_12px_rgba(234,179,8,0.8)]" />
-                      </div>
-                      <p className="text-zinc-500 text-sm font-medium">مختبر الكيمياء — مستر أحمد</p>
-                    </div>
-                  </div>
+                {/* What the teacher sees */}
+                <ResultsCard students={students} photos={photos} showAccuracy={showAccuracy} />
 
-                  {students.length === 0 ? (
-                    <div className="py-16 text-center text-zinc-600 italic">لا يوجد طلاب حالياً</div>
-                  ) : (() => {
-                    const sorted = [...students].sort((a, b) => b.score - a.score);
-                    const top3 = sorted.slice(0, 3);
-                    const rest = sorted.slice(3);
-                    const podiumOrder = top3.length === 1 ? [top3[0]] :
-                                       top3.length === 2 ? [top3[1], top3[0]] :
-                                       [top3[1], top3[0], top3[2]];
-                    const podiumConfig = top3.length === 1
-                      ? [{ rank: 1, height: "h-28", label: "🥇", color: "from-yellow-400 to-yellow-600", ring: "ring-yellow-400", glow: "shadow-[0_0_30px_rgba(234,179,8,0.5)]", textColor: "text-yellow-400", barBg: "bg-yellow-400" }]
-                      : top3.length === 2
-                      ? [
-                          { rank: 2, height: "h-20", label: "🥈", color: "from-zinc-300 to-zinc-500", ring: "ring-zinc-400", glow: "", textColor: "text-zinc-300", barBg: "bg-zinc-400" },
-                          { rank: 1, height: "h-28", label: "🥇", color: "from-yellow-400 to-yellow-600", ring: "ring-yellow-400", glow: "shadow-[0_0_30px_rgba(234,179,8,0.5)]", textColor: "text-yellow-400", barBg: "bg-yellow-400" },
-                        ]
-                      : [
-                          { rank: 2, height: "h-20", label: "🥈", color: "from-zinc-300 to-zinc-500", ring: "ring-zinc-400", glow: "", textColor: "text-zinc-300", barBg: "bg-zinc-400" },
-                          { rank: 1, height: "h-28", label: "🥇", color: "from-yellow-400 to-yellow-600", ring: "ring-yellow-400", glow: "shadow-[0_0_30px_rgba(234,179,8,0.5)]", textColor: "text-yellow-400", barBg: "bg-yellow-400" },
-                          { rank: 3, height: "h-14", label: "🥉", color: "from-orange-400 to-orange-600", ring: "ring-orange-400", glow: "", textColor: "text-orange-400", barBg: "bg-orange-400" },
-                        ];
-
-                    return (
-                      <div dir="rtl">
-                        {/* Podium */}
-                        <div className="flex items-end justify-center gap-4 px-8 pt-4 pb-0">
-                          {podiumOrder.map((student, i) => {
-                            const cfg = podiumConfig[i];
-                            const acc = student.totalAnswers > 0
-                              ? Math.round((student.correctAnswersCount / student.totalAnswers) * 100)
-                              : null;
-                            return (
-                              <motion.div
-                                key={student.id}
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.12, type: "spring", stiffness: 200, damping: 20 }}
-                                className="flex flex-col items-center flex-1 max-w-[160px]"
-                              >
-                                {/* Medal emoji */}
-                                <span className="text-2xl mb-1">{cfg.label}</span>
-                                {/* Photo */}
-                                <div className={cn(
-                                  "w-16 h-16 rounded-full overflow-hidden ring-2 mb-2 bg-zinc-800",
-                                  cfg.ring,
-                                  cfg.glow
-                                )}>
-                                  {photos[student.id] ? (
-                                    <img src={photos[student.id]} alt={student.name} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <div className={cn("w-full h-full flex items-center justify-center bg-gradient-to-br text-white font-black text-xl", cfg.color)}>
-                                      {student.name.charAt(0).toUpperCase()}
-                                    </div>
-                                  )}
-                                </div>
-                                {/* Name */}
-                                <span className="font-bold text-white text-center text-sm leading-tight mb-1 line-clamp-2 w-full text-center">{student.name}</span>
-                                {/* Score */}
-                                <span className={cn("text-2xl font-black mb-1", cfg.textColor)}>{student.score}</span>
-                                <span className="text-[10px] text-zinc-500 uppercase mb-2">نقطة</span>
-                                {showAccuracy && acc !== null && (
-                                  <span className={cn(
-                                    "text-[11px] font-bold px-2 py-0.5 rounded-full mb-2",
-                                    acc >= 80 ? "bg-green-500/20 text-green-400" : acc >= 50 ? "bg-yellow-500/20 text-yellow-400" : "bg-red-500/20 text-red-400"
-                                  )}>{acc}%</span>
-                                )}
-                                {/* Podium bar */}
-                                <div className={cn("w-full rounded-t-xl opacity-30", cfg.barBg, cfg.height)} />
-                              </motion.div>
-                            );
-                          })}
-                        </div>
-
-                        {/* Rest of students */}
-                        {rest.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 px-6 pt-4 pb-2">
-                            {rest.map((student, i) => {
-                              const rank = i + 4;
-                              const acc = student.totalAnswers > 0
-                                ? Math.round((student.correctAnswersCount / student.totalAnswers) * 100)
-                                : null;
-                              return (
-                                <motion.div
-                                  key={student.id}
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  transition={{ delay: 0.35 + i * 0.04 }}
-                                  className="flex items-center gap-2 bg-white/5 hover:bg-white/10 rounded-xl px-3 py-2 border border-white/5 transition-colors"
-                                >
-                                  <span className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white/60 shrink-0">
-                                    {rank}
-                                  </span>
-                                  <div className="w-9 h-9 rounded-full overflow-hidden bg-zinc-700 shrink-0">
-                                    {photos[student.id] ? (
-                                      <img src={photos[student.id]} alt={student.name} className="w-full h-full object-cover" />
-                                    ) : (
-                                      <div className="w-full h-full flex items-center justify-center text-white font-bold text-sm bg-primary/30">
-                                        {student.name.charAt(0).toUpperCase()}
-                                      </div>
-                                    )}
-                                  </div>
-                                  <span className="flex-1 font-bold text-white truncate">{student.name}</span>
-                                  {showAccuracy && acc !== null && (
-                                    <span className={cn(
-                                      "text-xs font-bold px-2 py-0.5 rounded-full shrink-0",
-                                      acc >= 80 ? "bg-green-500/20 text-green-400" : acc >= 50 ? "bg-yellow-500/20 text-yellow-400" : "bg-red-500/20 text-red-400"
-                                    )}>{acc}%</span>
-                                  )}
-                                  <span className="font-black text-primary text-lg shrink-0">{student.score}</span>
-                                </motion.div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Action bar */}
-                <div className="p-5 bg-black/60 border-t border-white/5 flex gap-3">
+                {/* Calm action bar */}
+                <div className="sticky bottom-0 bg-[#141417] border-t border-white/[0.08] p-4 pb-safe grid grid-cols-2 gap-2">
                   <button
                     onClick={copyResultsImage}
-                    className="flex-1 py-3 rounded-2xl font-bold bg-yellow-400 text-black flex items-center justify-center gap-2 hover:bg-yellow-300 transition-all active:scale-95 text-sm"
+                    disabled={imageBusy}
+                    className="btn-primary col-span-2 !min-h-[3rem] h-12 !text-base"
                   >
-                    <ImageIcon className="w-4 h-4" />
-                    نسخ كصورة
+                    <ImageIcon className="w-5 h-5" />
+                    {imageBusy ? "جاري تجهيز الصورة..." : "نسخ كصورة"}
                   </button>
-                  <button
-                    onClick={copyResults}
-                    className="flex-1 py-3 rounded-2xl font-bold bg-white/10 text-white border border-white/10 flex items-center justify-center gap-2 hover:bg-white/15 transition-all active:scale-95 text-sm"
-                  >
+                  {canShareFiles ? (
+                    <button onClick={shareResultsImage} disabled={imageBusy} className="btn-glass h-11 text-sm">
+                      <Share2 className="w-4 h-4" />
+                      مشاركة
+                    </button>
+                  ) : (
+                    <button onClick={downloadResultsImage} disabled={imageBusy} className="btn-glass h-11 text-sm">
+                      <Download className="w-4 h-4" />
+                      تحميل الصورة
+                    </button>
+                  )}
+                  <button onClick={copyResults} className="btn-glass h-11 text-sm">
                     <Copy className="w-4 h-4" />
-                    نسخ نصاً
+                    نسخ كنص
                   </button>
-                  <Button
-                    variant="outline"
-                    className="flex-1 py-5 rounded-2xl font-bold border-white/10 text-white hover:bg-white/5 text-sm"
-                    onClick={() => window.print()}
-                  >
-                    طباعة PDF
-                  </Button>
                 </div>
               </DialogContent>
             </Dialog>
+
 
             <AlertDialog open={showEndReport} onOpenChange={setShowEndReport}>
               <AlertDialogTrigger asChild>
