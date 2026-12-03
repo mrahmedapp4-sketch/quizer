@@ -11,6 +11,20 @@ import { loadEmails, saveEmails, addOrUpdateEmail, type SavedEmail } from "./ema
 import { createAuthToken, createStaffAuthToken, hashPassword, readAuthToken, readStaffAuthToken, verifyPassword, type StaffRole } from "./auth";
 import { getAuditEntries, recordAudit, type AuditEntry } from "./audit";
 import { updateStaffPassword, verifyHostPassword, verifyTeacherPassword } from "./staff-passwords";
+import { isAnswerCorrect, MAX_COMPLETE_ANSWER_LENGTH, type QuestionMode } from "@shared/answers";
+import {
+  ANDROID_MAX,
+  ANDROID_MIN,
+  ANDROID_MIN_MAJOR,
+  APK_FILE_NAME,
+  detectPlatform,
+  findApk,
+  formatSize,
+  getAppStats,
+  hasDownloaded,
+  recordAppUse,
+  recordDownload,
+} from "./app-downloads";
 
 // Google OAuth Config
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
@@ -105,7 +119,21 @@ let quizState = {
   questionId: 1,
   answerStartTime: 0,
   showAccuracy: true,
+  // "choose": students pick an option; "complete": students type the answer.
+  questionMode: "choose" as QuestionMode,
 };
+
+// What a WebSocket client may see. The correct answer goes to staff only:
+// it used to be broadcast to every student before they answered, and in
+// "complete" mode that would hand them the exact text to type.
+function stateFor(isStaff: boolean) {
+  const { answerStartTime, ...state } = quizState;
+  return {
+    ...state,
+    hasAnswer: !!state.correctAnswer,
+    correctAnswer: isStaff ? state.correctAnswer : null,
+  };
+}
 
 // Session Counters — loaded from disk so they survive server restarts
 let sessionCounters = loadCounters();
@@ -228,25 +256,37 @@ export async function registerRoutes(
   };
 
   // Broadcast helper for state - strips internal fields before sending
+  const countersPayload = () => ({ ...sessionCounters, app: getAppStats() });
+
   const broadcastState = async () => {
-    const { answerStartTime, ...publicState } = quizState;
-    broadcast({ type: "STATE_UPDATE", payload: publicState });
+    // Staff and students get different views of the state (see stateFor).
+    const staffData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(true) });
+    const studentData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(false) });
+    wss.clients.forEach((client: any) => {
+      if (client.readyState !== WebSocket.OPEN) return;
+      try {
+        client.send(client.isStaff ? staffData : studentData);
+      } catch (e) {
+        console.error("Broadcast error:", e);
+      }
+    });
     const students = await storage.getStudents();
     broadcast({ type: "STUDENTS_UPDATE", payload: students.map(publicStudent) });
     const leaderboardStudents = await storage.getAllStudents();
     broadcast({ type: "LEADERBOARD_UPDATE", payload: leaderboardStudents.map(publicStudent) });
-    broadcast({ type: "COUNTERS_UPDATE", payload: sessionCounters });
+    broadcast({ type: "COUNTERS_UPDATE", payload: countersPayload() });
   };
 
-  wss.on("connection", (ws: any) => {
+  wss.on("connection", (ws: any, req: any) => {
     // Mark connection as alive and listen for pong responses
     ws.isAlive = true;
     ws.on("pong", () => { ws.isAlive = true; });
+    // Teacher/host browsers carry the signed staff cookie on the upgrade request.
+    ws.isStaff = !!readStaffAuthToken(getCookie(req, STAFF_AUTH_COOKIE));
 
     // Send initial state on connection (without internal fields)
-    const { answerStartTime, ...publicState } = quizState;
-    ws.send(JSON.stringify({ type: "STATE_UPDATE", payload: publicState }));
-    ws.send(JSON.stringify({ type: "COUNTERS_UPDATE", payload: sessionCounters }));
+    ws.send(JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(ws.isStaff) }));
+    ws.send(JSON.stringify({ type: "COUNTERS_UPDATE", payload: countersPayload() }));
     storage.getStudents().then((students) => {
       ws.send(JSON.stringify({ type: "STUDENTS_UPDATE", payload: students.map(publicStudent) }));
     });
@@ -339,16 +379,25 @@ export async function registerRoutes(
   });
 
   app.post(api.teacher.setAnswer.path, requireTeacher, async (req, res) => {
-    const { answer, customChoices } = req.body;
+    const { customChoices } = req.body;
+    let answer = req.body?.answer;
+    // The teacher's confirm in "complete" mode sends the mode with the answer,
+    // so one tap both switches the students to typing and sets the key.
+    const mode: QuestionMode = req.body?.mode === "complete" ? "complete" : req.body?.mode === "choose" ? "choose" : quizState.questionMode;
+    if (mode === "complete") {
+      answer = typeof answer === "string" ? answer.trim().slice(0, MAX_COMPLETE_ANSWER_LENGTH) : "";
+      if (!answer) return res.status(400).json({ message: "اكتب الإجابة الصحيحة الأول" });
+    }
+    quizState.questionMode = mode;
     quizState.correctAnswer = answer;
-    quizState.customChoices = customChoices || null;
+    quizState.customChoices = mode === "complete" ? null : customChoices || null;
     quizState.answerStartTime = Date.now();
-    
+
     // Grade existing answers
     const students = await storage.getStudents();
     for (const student of students) {
       if (student.lastAnswer) {
-        const isCorrect = student.lastAnswer === answer;
+        const isCorrect = isAnswerCorrect(student.lastAnswer, answer, mode);
         const newScore = isCorrect ? student.score + 10 : student.score; 
         
         // Update DB
@@ -372,6 +421,28 @@ export async function registerRoutes(
     });
     broadcastState();
     res.json({ success: true });
+  });
+
+  // Switch between "choose" (A/B/C/D) and "complete" (typed answer). Answers of
+  // the other kind don't make sense any more, so this starts a fresh question
+  // (scores are kept; it is not counted as "next question" for the host).
+  app.post("/api/teacher/mode", requireTeacher, async (req, res) => {
+    const mode: QuestionMode = req.body?.mode === "complete" ? "complete" : "choose";
+    if (mode !== quizState.questionMode) {
+      await storage.clearAnswersOnly();
+      quizState.questionMode = mode;
+      quizState.questionId++;
+      quizState.correctAnswer = null;
+      quizState.customChoices = null;
+      quizState.answerStartTime = 0;
+      recordAudit({
+        actor: getRequestActor(req),
+        action: "set_question_mode",
+        details: mode === "complete" ? "نوع السؤال: Complete (كتابة)" : "نوع السؤال: اختيارات",
+      });
+      broadcastState();
+    }
+    res.json({ success: true, questionMode: quizState.questionMode });
   });
 
   app.post(api.teacher.toggleAccepting.path, requireTeacher, (req, res) => {
@@ -578,7 +649,54 @@ export async function registerRoutes(
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
+    // Count students actually using the Android app (polled every 2s, but
+    // recordAppUse only writes when something changes).
+    if (detectPlatform(req.headers["user-agent"]).inApp && recordAppUse(studentId)) {
+      broadcast({ type: "COUNTERS_UPDATE", payload: countersPayload() });
+    }
     return res.json(publicStudent(student));
+  });
+
+  // ---- Android app ---------------------------------------------------------
+  // The platform is decided here on the server from the User-Agent: the
+  // download card is offered only to Android browsers (never iOS, never
+  // inside the app itself, never to a student who already downloaded it).
+  app.get("/api/app/info", (req, res) => {
+    const { platform, inApp, androidVersion } = detectPlatform(req.headers["user-agent"]);
+    const apk = findApk();
+    const studentId = getStudentIdFromRequest(req);
+    // Unknown version (null) is given the benefit of the doubt.
+    const supported = androidVersion === null || androidVersion >= ANDROID_MIN_MAJOR;
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Vary", "User-Agent, Cookie");
+    res.json({
+      platform,
+      inApp,
+      supported,
+      show: platform === "android" && !inApp && supported && !!apk && !hasDownloaded(studentId),
+      size: apk ? formatSize(apk.size) : null,
+      android: { min: ANDROID_MIN, max: ANDROID_MAX },
+      downloadUrl: "/download/android",
+    });
+  });
+
+  app.get("/download/android", (req, res) => {
+    const apk = findApk();
+    if (!apk) return res.status(404).send("التطبيق غير متاح حالياً");
+    const studentId = getStudentIdFromRequest(req);
+    recordDownload(studentId);
+    recordAudit({
+      actor: studentId ? "student" : "anonymous",
+      action: "app_download",
+      target: studentId ? `student:${studentId}` : undefined,
+      details: "تحميل تطبيق الأندرويد",
+    });
+    broadcast({ type: "COUNTERS_UPDATE", payload: countersPayload() });
+    res.setHeader("Content-Type", "application/vnd.android.package-archive");
+    res.setHeader("Content-Length", String(apk.size));
+    res.setHeader("Content-Disposition", `attachment; filename="${APK_FILE_NAME}"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(apk.path);
   });
 
   app.post("/api/student/logout", (req, res) => {
@@ -810,7 +928,10 @@ export async function registerRoutes(
       "استنى بس… نعيد اللقطة تاني 🎬"
     ];
 
-    const { answer, isRetry } = req.body;
+    const { isRetry } = req.body;
+    // Option letter in "choose" mode, free text (trimmed, length-capped) in "complete".
+    const answer = typeof req.body?.answer === "string" ? req.body.answer.trim().slice(0, MAX_COMPLETE_ANSWER_LENGTH) : "";
+    if (!answer) return res.status(400).json({ message: "اكتب إجابتك الأول" });
     const studentIdStr = req.params.id;
     if (!studentIdStr) return res.status(400).json({ message: "Student ID required" });
     const studentId = parseInt(studentIdStr as string);
@@ -833,7 +954,7 @@ export async function registerRoutes(
       return res.status(400).json({ message: "WAITING FOR MR AHMED TO SET THE RIGHT ANSWER" });
     }
     
-    let isCorrect = answer === quizState.correctAnswer;
+    let isCorrect = isAnswerCorrect(answer, quizState.correctAnswer, quizState.questionMode);
     
     // Check if student already has a correct answer for this question (unless retrying)
     if (!isRetry && student.isCorrect && student.lastAnswer) {

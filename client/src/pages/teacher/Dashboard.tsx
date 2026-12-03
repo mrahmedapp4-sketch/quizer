@@ -5,9 +5,10 @@ import { useStudentsList } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BigButton } from "@/components/BigButton";
 import { motion, AnimatePresence } from "framer-motion";
-import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, MoreHorizontal, Share2, Download, Image as ImageIcon } from "lucide-react";
+import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, Check, MoreHorizontal, Share2, Download, Image as ImageIcon } from "lucide-react";
 import { ResultsCard } from "@/components/ResultsCard";
 import { drawResultsImage } from "@/lib/resultsImage";
+import { answerBadge, isTypedAnswer } from "@/lib/answerBadge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import {
   AlertDialog,
@@ -228,6 +229,7 @@ export default function TeacherDashboard() {
   }, [showReport, students, photos, showAccuracy]);
 
   const nextQuestion = () => {
+    setCompleteInput("");
     apiRequest("POST", "/api/teacher/reset").then(() => refetch());
   };
   const resetAllPoints = () => {
@@ -287,6 +289,7 @@ export default function TeacherDashboard() {
       setIsAccepting(state.isAcceptingAnswers);
       setCorrectAnswer(state.correctAnswer);
       setCustomChoices(state.customChoices);
+      setQuestionMode(state.questionMode === "complete" ? "complete" : "choose");
       if (typeof state.showAccuracy === "boolean") setShowAccuracy(state.showAccuracy);
     });
 
@@ -296,6 +299,41 @@ export default function TeacherDashboard() {
       }
     });
   }, [onMessage]);
+
+  // ---- Question type: "choose" (A/B/C/D) or "complete" (typed answer) ----
+  const [questionMode, setQuestionMode] = useState<"choose" | "complete">("choose");
+  const [completeInput, setCompleteInput] = useState("");
+  const [savingAnswer, setSavingAnswer] = useState(false);
+
+  const switchMode = async (mode: "choose" | "complete") => {
+    if (mode === questionMode) return;
+    // Switching starts a fresh question. Only ask when it would throw away
+    // answers students already sent; otherwise it's a single tap.
+    const answered = students.filter((s) => s.lastAnswer).length;
+    if (answered > 0 && !confirm(`${answered} طالب جاوبوا على السؤال الحالي. تغيير النوع هيبدأ سؤال جديد. تكمل؟`)) return;
+    setQuestionMode(mode);
+    setCompleteInput("");
+    try {
+      await apiRequest("POST", "/api/teacher/mode", { mode });
+    } catch {
+      toast({ title: "تعذر تغيير نوع السؤال", variant: "destructive" });
+    }
+  };
+
+  // One tap confirms: no second "are you sure".
+  const confirmCompleteAnswer = async () => {
+    const answer = completeInput.trim();
+    if (!answer || savingAnswer) return;
+    setSavingAnswer(true);
+    try {
+      await apiRequest("POST", "/api/teacher/answer", { answer, mode: "complete" });
+      toast({ title: "اتأكدت الإجابة ✓", description: "الطلبة يقدروا يكتبوا إجاباتهم دلوقتي" });
+    } catch {
+      toast({ title: "تعذر حفظ الإجابة", description: "جرّب تاني", variant: "destructive" });
+    } finally {
+      setSavingAnswer(false);
+    }
+  };
 
   const handleSetCustomChoices = () => {
     const choices = customInput.split(",").map(c => c.trim()).filter(c => c.length > 0);
@@ -587,6 +625,59 @@ export default function TeacherDashboard() {
                 <CheckCircle className="w-5 h-5 text-[#0a84ff]" />
                 Set Correct Answer
               </h2>
+
+              {/* Question type */}
+              <div className="segmented mb-4" role="tablist" aria-label="نوع السؤال">
+                <button role="tab" data-active={questionMode === "choose"} aria-selected={questionMode === "choose"} onClick={() => switchMode("choose")}>
+                  اختيارات
+                </button>
+                <button role="tab" data-active={questionMode === "complete"} aria-selected={questionMode === "complete"} onClick={() => switchMode("complete")}>
+                  Complete
+                </button>
+              </div>
+
+              {questionMode === "complete" ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    confirmCompleteAnswer();
+                  }}
+                  className="space-y-3"
+                >
+                  <input
+                    value={completeInput}
+                    onChange={(e) => setCompleteInput(e.target.value)}
+                    placeholder="اكتب الإجابة الصحيحة"
+                    maxLength={200}
+                    dir="auto"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    className="field !h-14 !text-xl text-center font-bold"
+                  />
+                  {/* One tap: sets the answer key AND switches students to typing. */}
+                  <button
+                    type="submit"
+                    disabled={!completeInput.trim() || savingAnswer}
+                    className="btn-primary w-full !text-lg"
+                  >
+                    <Check className="w-5 h-5" strokeWidth={3} />
+                    {savingAnswer ? "جاري الحفظ..." : correctAnswer ? "تحديث الإجابة" : "تأكيد الإجابة"}
+                  </button>
+                  {correctAnswer ? (
+                    <div className="flex items-center gap-2 rounded-2xl border border-[#30d158]/40 bg-[#30d158]/10 px-3 py-2.5">
+                      <Check className="w-4 h-4 shrink-0 text-[#30d158]" strokeWidth={3} />
+                      <span className="text-sm text-secondary-apple shrink-0">الإجابة المعتمدة:</span>
+                      <span className="font-bold text-white truncate" dir="auto">{correctAnswer}</span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-tertiary-apple text-center">الطلبة مش هيقدروا يجاوبوا قبل ما تأكد الإجابة</p>
+                  )}
+                  <p className="text-[11px] leading-relaxed text-tertiary-apple">
+                    التصحيح بيتجاهل المسافات والتشكيل والهمزات وحالة الحروف. لو فيه أكتر من إجابة صح افصل بينهم بـ <span className="font-bold text-white/60">|</span>
+                  </p>
+                </form>
+              ) : (
+              <>
               <div className="grid grid-cols-2 gap-4 mb-6">
                 {currentChoices.map((opt) => (
                   <BigButton
@@ -615,6 +706,8 @@ export default function TeacherDashboard() {
                   <button onClick={handleSetCustomChoices} className="btn-primary !min-h-[2.75rem] h-11 !px-4 !text-base shrink-0">تحديث</button>
                 </div>
               </div>
+              </>
+              )}
             </div>
 
             <div className="glass-panel p-4 sm:p-6">
@@ -687,10 +780,13 @@ export default function TeacherDashboard() {
                           : student.lastAnswer ? "bg-[#ffd60a] text-black"
                           : "bg-white/10 text-white/40"
                       )}>
-                        {student.lastAnswer ?? "–"}
+                        {answerBadge(student.lastAnswer, student.isCorrect)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-white truncate">{student.name}</p>
+                        {isTypedAnswer(student.lastAnswer) && (
+                          <p className="text-sm text-white/85 truncate" dir="auto">"{student.lastAnswer}"</p>
+                        )}
                         <p className="text-xs text-secondary-apple tabular-nums">
                           {student.lastAnswer
                             ? <>{student.isCorrect === true ? "صح" : student.isCorrect === false ? "خطأ" : "قيد الانتظار"}{student.responseTime ? ` · ${student.responseTime}s` : ""}</>
@@ -745,7 +841,7 @@ export default function TeacherDashboard() {
                         <td className="p-3">
                           {student.lastAnswer ? (
                             <div className="flex flex-col">
-                              <span className="text-[#64d2ff] font-medium">تمت الإجابة ({student.lastAnswer})</span>
+                              <span className="text-[#64d2ff] font-medium block max-w-[260px] truncate" dir="auto" title={student.lastAnswer}>تمت الإجابة ({student.lastAnswer})</span>
                               {student.responseTime && (
                                 <span className="mt-0.5 w-fit text-[11px] text-[#ffd60a] tabular-nums bg-[#ffd60a]/10 px-1.5 rounded-md">Time: {student.responseTime}s</span>
                               )}
@@ -863,8 +959,8 @@ export default function TeacherDashboard() {
                             "absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm border-2 border-[#1c1c1e]",
                             student.isCorrect === true ? "bg-[#30d158]" : 
                             student.isCorrect === false ? "bg-[#ff453a]" : "bg-[#ff9f0a]"
-                          )}>
-                            {student.lastAnswer}
+                          )} title={student.lastAnswer}>
+                            {answerBadge(student.lastAnswer, student.isCorrect)}
                           </div>
                         )}
                       </motion.div>

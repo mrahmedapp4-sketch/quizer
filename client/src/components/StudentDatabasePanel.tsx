@@ -44,6 +44,8 @@ const actionLabels: Record<string, string> = {
   set_answer: "تحديد إجابة السؤال",
   toggle_accepting_answers: "تغيير استقبال الإجابات",
   reset_quiz: "بدء سؤال جديد",
+  set_question_mode: "تغيير نوع السؤال",
+  app_download: "تحميل التطبيق",
 };
 
 export default function StudentDatabasePanel({ onStudentsChanged, section = "all" }: { onStudentsChanged?: () => void; section?: "all" | "students" | "audit" }) {

@@ -4,6 +4,7 @@ import { useSocket } from "@/hooks/use-socket";
 import { useStudentSubmit } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BigButton } from "@/components/BigButton";
+import { AppDownloadCard } from "@/components/AppDownloadCard";
 import { motion, AnimatePresence } from "framer-motion";
 import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, AlertCircle, RefreshCw, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,8 @@ export default function StudentDashboard() {
   const [isRetry, setIsRetry] = useState(false);
   const [hasRetried, setHasRetried] = useState(false);
   const [questionId, setQuestionId] = useState(0);
+  const [questionMode, setQuestionMode] = useState<"choose" | "complete">("choose");
+  const [typedAnswer, setTypedAnswer] = useState("");
   const isRetryRef = useRef(isRetry);
   const resultRef = useRef(result);
   const lastResultSyncKey = useRef<string | null>(null);
@@ -243,16 +246,20 @@ export default function StudentDashboard() {
   // WebSocket Listeners
   useEffect(() => {
     onMessage("STATE_UPDATE", (state) => {
+      // Students never receive the answer itself, only whether one is set.
+      const hasAnswer = !!(state.hasAnswer ?? state.correctAnswer);
       setIsAccepting(state.isAcceptingAnswers);
-      setTeacherHasAnswer(!!state.correctAnswer);
+      setTeacherHasAnswer(hasAnswer);
       setCustomChoices(state.customChoices);
+      setQuestionMode(state.questionMode === "complete" ? "complete" : "choose");
       if (typeof state.questionId === "number") setQuestionId(state.questionId);
       if (typeof state.showAccuracy === "boolean") setShowAccuracy(state.showAccuracy);
-      if (state.correctAnswer && !selectedAnswer && !result) {
+      if (hasAnswer && !selectedAnswer && !result) {
         setStartTime(Date.now());
       }
       // Reset local state if quiz resets or new question starts
-      if (state.isAcceptingAnswers && !state.correctAnswer) {
+      if (state.isAcceptingAnswers && !hasAnswer) {
+        setTypedAnswer("");
         setResult(null);
         resultRef.current = null;
         setSelectedAnswer(null);
@@ -364,10 +371,16 @@ export default function StudentDashboard() {
     unlockAudio();
     resetRefresh();
     const currentStudentId = studentId ?? localStorage.getItem("studentId");
-    if (!currentStudentId || !selectedAnswer) {
+    // "complete": the typed text; "choose": the selected option letter.
+    const answerToSend = questionMode === "complete" ? typedAnswer.trim() : selectedAnswer;
+    if (questionMode === "complete" && answerToSend && !teacherHasAnswer) {
+      toast({ variant: "destructive", title: "انتظر قليلاً", description: "WAITING FOR MR AHMED TO SET THE RIGHT ANSWER" });
+      return;
+    }
+    if (!currentStudentId || !answerToSend) {
       toast({
         title: "تعذر إرسال الإجابة",
-        description: "اختر إجابة ثم حاول مرة أخرى",
+        description: questionMode === "complete" ? "اكتب إجابتك ثم حاول مرة أخرى" : "اختر إجابة ثم حاول مرة أخرى",
         variant: "destructive",
       });
       return;
@@ -382,7 +395,7 @@ export default function StudentDashboard() {
       return;
     }
     const timeTaken = ((Date.now() - (startTime || Date.now())) / 1000).toFixed(3);
-    submit.mutate({ id: parsedStudentId, answer: selectedAnswer, responseTime: timeTaken, isRetry });
+    submit.mutate({ id: parsedStudentId, answer: answerToSend, responseTime: timeTaken, isRetry });
   };
 
   const handleRetry = () => {
@@ -397,6 +410,7 @@ export default function StudentDashboard() {
     setResult(null);
     resultRef.current = null;
     setSelectedAnswer(null);
+    setTypedAnswer("");
     setIsRetry(true);
     isRetryRef.current = true;
     setHasRetried(true);
@@ -577,6 +591,8 @@ export default function StudentDashboard() {
         )}
       </header>
 
+      <AppDownloadCard />
+
       <section className="grid grid-cols-2 gap-3 max-w-2xl mx-auto w-full mb-5 z-10" dir="rtl">
         <div className="glass rounded-[1.4rem] px-4 py-4 text-center">
           <div className="text-xs sm:text-sm font-semibold text-secondary-apple">إجمالي النقاط</div>
@@ -615,7 +631,9 @@ export default function StudentDashboard() {
                 exit={{ opacity: 0 }}
                 className="mx-auto text-lg sm:text-xl font-bold tracking-tight text-white/80 animate-pulse text-center max-w-xs"
               >
-                {!teacherHasAnswer ? "WAITING FOR MR AHMED TO SET THE RIGHT ANSWER" : "Choose an Answer!"}
+                {!teacherHasAnswer
+                  ? "WAITING FOR MR AHMED TO SET THE RIGHT ANSWER"
+                  : questionMode === "complete" ? "اكتب إجابتك!" : "Choose an Answer!"}
               </motion.div>
             )}
 
@@ -653,6 +671,11 @@ export default function StudentDashboard() {
                         )}
                       </div>
                       <span className="text-2xl sm:text-3xl font-black tracking-tight text-center">{result.message}</span>
+                      {questionMode === "complete" && (selectedAnswer || typedAnswer) && (
+                        <span className="mt-1 max-w-full truncate rounded-full bg-black/20 px-4 py-1 text-sm font-semibold text-white/85" dir="auto">
+                          إجابتك: {selectedAnswer || typedAnswer}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -706,7 +729,39 @@ export default function StudentDashboard() {
           </AnimatePresence>
         </div>
 
+        {/* "complete" mode: the student types the answer */}
+        {questionMode === "complete" && !result && (
+          <div className="w-full max-w-2xl mx-auto px-0.5 sm:px-8 mb-2">
+            <form
+              className="glass rounded-[1.6rem] p-3 sm:p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (typedAnswer.trim() && !submit.isPending) confirmAnswer();
+              }}
+            >
+              <label htmlFor="typed-answer" className="block text-sm font-semibold text-secondary-apple mb-2 px-1">
+                Complete — اكتب الإجابة
+              </label>
+              <input
+                id="typed-answer"
+                value={typedAnswer}
+                onChange={(e) => setTypedAnswer(e.target.value)}
+                disabled={!isAccepting || submit.isPending}
+                maxLength={200}
+                dir="auto"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="send"
+                placeholder={isAccepting ? "إجابتك هنا…" : "استقبال الإجابات متوقف"}
+                className="field !h-16 !text-2xl text-center font-bold !rounded-2xl disabled:opacity-50"
+              />
+            </form>
+          </div>
+        )}
+
         {/* Answer Grid */}
+        {questionMode === "choose" && (
         <div className="grid grid-cols-2 gap-3 sm:gap-6 w-full px-0.5 sm:px-8 lg:px-12 mb-2 sm:mb-8 max-w-2xl mx-auto">
           {currentChoices.map((opt) => {
             const isSelected = selectedAnswer === opt;
@@ -732,12 +787,13 @@ export default function StudentDashboard() {
             );
           })}
         </div>
+        )}
 
         {/* Submit Button - Always Visible */}
         {/* Pinned above the home bar on phones so it is always under the thumb */}
         <div className="sticky bottom-0 z-20 w-full px-0.5 sm:px-2 mt-2 pt-2 pb-safe">
           <AnimatePresence>
-            {selectedAnswer && !result && (
+            {(questionMode === "complete" ? typedAnswer.trim() !== "" : !!selectedAnswer) && !result && (
               <motion.button
                 type="button"
                 initial={{ opacity: 0, y: 20 }}

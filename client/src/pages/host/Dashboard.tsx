@@ -3,7 +3,8 @@ import { useSocket } from "@/hooks/use-socket";
 import { useStudentsList } from "@/hooks/use-students";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Users, ShieldCheck, LogIn, Trash2, ChevronRight, Mail, Copy, Check, KeyRound, Eye, EyeOff } from "lucide-react";
+import { Trophy, Users, ShieldCheck, LogIn, Trash2, ChevronRight, Mail, Copy, Check, KeyRound, Eye, EyeOff, Smartphone } from "lucide-react";
+import { answerBadge, isTypedAnswer } from "@/lib/answerBadge";
 import { Student } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { useLocation } from "wouter";
@@ -22,6 +23,8 @@ interface Counters {
   joinCount: number;
   deleteAllCount: number;
   nextQuestionCount: number;
+  /** Android app adoption (sent by the server with the counters) */
+  app?: { students: number; downloadedStudents: number; appUsers: number; totalDownloads: number };
 }
 
 function AnimatedCounter({ value }: { value: number }) {
@@ -145,6 +148,7 @@ export default function HostDashboard() {
   const [students, setStudents] = useState<Student[]>([]);
   const [isAccepting, setIsAccepting] = useState(false);
   const [correctAnswer, setCorrectAnswer] = useState<string | null>(null);
+  const [questionMode, setQuestionMode] = useState<"choose" | "complete">("choose");
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
   const [tab, setTab] = useState<HostTab>("live");
@@ -184,6 +188,7 @@ export default function HostDashboard() {
     onMessage("STATE_UPDATE", (state) => {
       setIsAccepting(state.isAcceptingAnswers);
       setCorrectAnswer(state.correctAnswer);
+      setQuestionMode(state.questionMode === "complete" ? "complete" : "choose");
     });
 
     onMessage("COUNTERS_UPDATE", (data) => {
@@ -304,8 +309,9 @@ export default function HostDashboard() {
                 <span className="text-[11px] font-semibold text-secondary-apple tabular-nums">
                   {answered}/{students.length} أجابوا
                 </span>
-                <span className="text-[11px] font-semibold text-secondary-apple">
-                  الإجابة: <span className="text-white">{correctAnswer || "—"}</span>
+                <span className="text-[11px] font-semibold text-secondary-apple inline-flex max-w-[60vw] sm:max-w-xs items-center gap-1">
+                  {questionMode === "complete" ? "Complete:" : "الإجابة:"}
+                  <span className="text-white truncate" dir="auto" title={correctAnswer ?? ""}>{correctAnswer || "—"}</span>
                 </span>
               </div>
             </div>
@@ -343,6 +349,24 @@ export default function HostDashboard() {
               })}
             </div>
 
+            {/* Android app adoption */}
+            <div className="glass rounded-[1.2rem] p-3 sm:p-5 flex items-center gap-3 sm:gap-4">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 bg-[#30d158]/20">
+                <Smartphone className="w-6 h-6 text-[#30d158]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black tracking-tight text-[#30d158]">
+                    <AnimatedCounter value={counters.app?.students ?? 0} />
+                  </span>
+                  <span className="text-white font-bold text-sm sm:text-base">طالب نزّلوا التطبيق</span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-tertiary-apple mt-0.5 leading-relaxed">
+                  {counters.app?.downloadedStudents ?? 0} حمّلوه من الموقع · {counters.app?.appUsers ?? 0} فتحوه من التطبيق · {counters.app?.totalDownloads ?? 0} مرة تحميل إجمالاً
+                </p>
+              </div>
+            </div>
+
             <section className="glass-panel p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg sm:text-xl font-bold text-white">الطلاب في الحصة</h2>
@@ -376,11 +400,15 @@ export default function HostDashboard() {
                             : "bg-white/10 text-white/40",
                         )}
                       >
-                        {student.lastAnswer ?? "–"}
+                        {answerBadge(student.lastAnswer, student.isCorrect)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-white truncate">{student.name}</p>
-                        <p className="text-xs text-secondary-apple truncate" dir="ltr">{student.email || " "}</p>
+                        {isTypedAnswer(student.lastAnswer) ? (
+                          <p className="text-xs text-white/80 truncate" dir="auto">"{student.lastAnswer}"</p>
+                        ) : (
+                          <p className="text-xs text-secondary-apple truncate" dir="ltr">{student.email || " "}</p>
+                        )}
                       </div>
                       <span className="font-black text-white tabular-nums shrink-0">{student.score}</span>
                     </div>

@@ -36,10 +36,13 @@ export type InsertStudent = z.infer<typeof insertStudentSchema>;
 
 export type QuizState = {
   isAcceptingAnswers: boolean;
+  /** Only sent to the teacher/host. Students get `hasAnswer` instead. */
   correctAnswer: string | null;
+  hasAnswer?: boolean;
   customChoices: string[] | null;
   questionId: number;
   showAccuracy: boolean;
+  questionMode?: "choose" | "complete";
 };
 
 // WebSocket message types
@@ -52,4 +55,4 @@ export type WsMessage =
   | { type: 'KICK_ALL'; payload: {} }
   | { type: 'TEACHER_ALERT'; payload: { message: string } }
   | { type: 'PHOTO_ADDED'; payload: { studentId: number; photo: string } }
-  | { type: 'COUNTERS_UPDATE'; payload: Record<string, number> };
+  | { type: 'COUNTERS_UPDATE'; payload: Record<string, any> };
