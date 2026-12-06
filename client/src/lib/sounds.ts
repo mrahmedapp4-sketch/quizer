@@ -3,14 +3,14 @@
 // work that could cause dropped frames.
 
 const FILES: Record<string, string[]> = {
-  correct: [1, 2, 3, 4, 5, 6, 7].map((n) => `/sounds/correct-${n}.mp3`),
-  wrong: [1, 2, 3, 4, 5].map((n) => `/sounds/wrong-${n}.mp3`),
+  correct: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/sounds/correct-${n}.mp3`),
+  wrong: [1, 2, 3, 4, 5, 6].map((n) => `/sounds/wrong-${n}.mp3`),
   streak: ["/sounds/streak.mp3"],
 };
 
-// Custom voice clips (correct-6, correct-7) play 40% of the time combined;
+// Custom voice clips (correct-6..8) play 40% of the time combined;
 // the original 5 chimes share the remaining 60%.
-const CORRECT_WEIGHTS = [0.12, 0.12, 0.12, 0.12, 0.12, 0.2, 0.2];
+const CORRECT_WEIGHTS = [0.12, 0.12, 0.12, 0.12, 0.12, 0.4 / 3, 0.4 / 3, 0.4 / 3];
 
 export const TOTAL_SOUNDS = Object.values(FILES).reduce((n, l) => n + l.length, 0);
 
