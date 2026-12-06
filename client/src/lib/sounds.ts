@@ -4,13 +4,15 @@
 
 const FILES: Record<string, string[]> = {
   correct: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/sounds/correct-${n}.mp3`),
-  wrong: [1, 2, 3, 4, 5, 6].map((n) => `/sounds/wrong-${n}.mp3`),
+  wrong: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `/sounds/wrong-${n}.mp3`),
   streak: ["/sounds/streak.mp3"],
 };
 
-// Custom voice clips (correct-6..8) play 40% of the time combined;
-// the original 5 chimes share the remaining 60%.
-const CORRECT_WEIGHTS = [0.12, 0.12, 0.12, 0.12, 0.12, 0.4 / 3, 0.4 / 3, 0.4 / 3];
+// Custom voice clips play 40% of the time combined; the original 5 chimes/buzzers share 60%.
+const WEIGHTS: Partial<Record<keyof typeof FILES, number[]>> = {
+  correct: [0.12, 0.12, 0.12, 0.12, 0.12, 0.4 / 3, 0.4 / 3, 0.4 / 3],
+  wrong: [0.12, 0.12, 0.12, 0.12, 0.12, 0.08, 0.08, 0.08, 0.08, 0.08],
+};
 
 export const TOTAL_SOUNDS = Object.values(FILES).reduce((n, l) => n + l.length, 0);
 
@@ -99,11 +101,12 @@ function pickIndex(kind: keyof typeof FILES, available: number[]): number {
   const candidates =
     available.length > 1 ? available.filter((idx) => idx !== lastIndex[kind]) : available;
 
-  if (kind === "correct") {
-    const totalWeight = candidates.reduce((sum, idx) => sum + (CORRECT_WEIGHTS[idx] ?? 0.12), 0);
+  const weights = WEIGHTS[kind];
+  if (weights) {
+    const totalWeight = candidates.reduce((sum, idx) => sum + (weights[idx] ?? 0.1), 0);
     let r = Math.random() * totalWeight;
     for (const idx of candidates) {
-      r -= CORRECT_WEIGHTS[idx] ?? 0.12;
+      r -= weights[idx] ?? 0.1;
       if (r <= 0) return idx;
     }
   }
