@@ -3,7 +3,7 @@
 // work that could cause dropped frames.
 
 const FILES: Record<string, string[]> = {
-  correct: [1, 2, 3, 4, 5].map((n) => `/sounds/correct-${n}.mp3`),
+  correct: [1, 2, 3, 4, 5, 6].map((n) => `/sounds/correct-${n}.mp3`),
   wrong: [1, 2, 3, 4, 5].map((n) => `/sounds/wrong-${n}.mp3`),
   streak: ["/sounds/streak.mp3"],
 };
