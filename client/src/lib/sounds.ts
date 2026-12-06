@@ -3,10 +3,14 @@
 // work that could cause dropped frames.
 
 const FILES: Record<string, string[]> = {
-  correct: [1, 2, 3, 4, 5, 6].map((n) => `/sounds/correct-${n}.mp3`),
+  correct: [1, 2, 3, 4, 5, 6, 7].map((n) => `/sounds/correct-${n}.mp3`),
   wrong: [1, 2, 3, 4, 5].map((n) => `/sounds/wrong-${n}.mp3`),
   streak: ["/sounds/streak.mp3"],
 };
+
+// Custom voice clips (correct-6, correct-7) play 40% of the time combined;
+// the original 5 chimes share the remaining 60%.
+const CORRECT_WEIGHTS = [0.12, 0.12, 0.12, 0.12, 0.12, 0.2, 0.2];
 
 export const TOTAL_SOUNDS = Object.values(FILES).reduce((n, l) => n + l.length, 0);
 
@@ -58,12 +62,12 @@ export function onSoundProgress(cb: (loaded: number, total: number) => void) {
   };
 }
 
-async function loadOne(kind: string, url: string, c: AudioContext) {
+async function loadOne(kind: string, index: number, url: string, c: AudioContext) {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.arrayBuffer();
-    buffers[kind].push(await c.decodeAudioData(data));
+    buffers[kind][index] = await c.decodeAudioData(data);
   } catch {
     /* a missing sound must never break the app */
   } finally {
@@ -77,7 +81,7 @@ export function initSounds(): Promise<void> {
   const c = getCtx();
   if (!c) return (loading = Promise.resolve());
   loading = Promise.all(
-    Object.entries(FILES).flatMap(([kind, urls]) => urls.map((u) => loadOne(kind, u, c))),
+    Object.entries(FILES).flatMap(([kind, urls]) => urls.map((u, idx) => loadOne(kind, idx, u, c))),
   ).then(() => undefined);
   return loading;
 }
@@ -91,14 +95,30 @@ export function unlockAudio() {
 
 let lastIndex: Record<string, number> = {};
 
+function pickIndex(kind: keyof typeof FILES, available: number[]): number {
+  const candidates =
+    available.length > 1 ? available.filter((idx) => idx !== lastIndex[kind]) : available;
+
+  if (kind === "correct") {
+    const totalWeight = candidates.reduce((sum, idx) => sum + (CORRECT_WEIGHTS[idx] ?? 0.12), 0);
+    let r = Math.random() * totalWeight;
+    for (const idx of candidates) {
+      r -= CORRECT_WEIGHTS[idx] ?? 0.12;
+      if (r <= 0) return idx;
+    }
+  }
+
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 function play(kind: keyof typeof FILES, volume = 1) {
   const c = getCtx();
   const list = buffers[kind];
   if (!c || !list.length) return;
+  const available = list.map((b, idx) => (b ? idx : -1)).filter((idx) => idx >= 0);
+  if (!available.length) return;
   if (c.state === "suspended") void c.resume().catch(() => {});
-  // Random variant, never the same one twice in a row.
-  let i = Math.floor(Math.random() * list.length);
-  if (list.length > 1 && i === lastIndex[kind]) i = (i + 1) % list.length;
+  const i = pickIndex(kind, available);
   lastIndex[kind] = i;
   const src = c.createBufferSource();
   const gain = c.createGain();
