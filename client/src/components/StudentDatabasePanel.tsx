@@ -29,6 +29,8 @@ const actionLabels: Record<string, string> = {
   host_login: "دخول المضيف",
   teacher_login: "دخول المدرس",
   student_login: "دخول طالب",
+  student_left_page: "محاولة غش (خروج من الصفحة)",
+  toggle_anti_cheat: "تشغيل/إيقاف الحماية من الغش",
   student_google_login: "دخول طالب عبر Google",
   student_register: "تسجيل حساب",
   student_join: "انضمام للحصة",

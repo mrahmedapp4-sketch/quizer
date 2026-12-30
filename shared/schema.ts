@@ -1,6 +1,7 @@
 import { pgTable, text, serial, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { CheatAlert } from "./anti-cheat";
 
 export const students = pgTable("students", {
   id: serial("id").primaryKey(),
@@ -43,6 +44,10 @@ export type QuizState = {
   questionId: number;
   showAccuracy: boolean;
   questionMode?: "choose" | "complete";
+  /** Leaving the quiz page is being watched right now (during a class). */
+  guardActive?: boolean;
+  /** The teacher's anti-cheat switch. */
+  guardEnabled?: boolean;
 };
 
 // WebSocket message types
@@ -54,5 +59,7 @@ export type WsMessage =
   | { type: 'KICK_STUDENT'; payload: { studentId: number } }
   | { type: 'KICK_ALL'; payload: {} }
   | { type: 'TEACHER_ALERT'; payload: { message: string } }
+  /** Staff only: every alert of the current class, oldest first. */
+  | { type: 'CHEAT_UPDATE'; payload: CheatAlert[] }
   | { type: 'PHOTO_ADDED'; payload: { studentId: number; photo: string } }
   | { type: 'COUNTERS_UPDATE'; payload: Record<string, any> };

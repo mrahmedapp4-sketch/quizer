@@ -11,6 +11,8 @@ import { loadEmails, saveEmails, addOrUpdateEmail, type SavedEmail } from "./ema
 import { createAuthToken, createStaffAuthToken, hashPassword, readAuthToken, readStaffAuthToken, verifyPassword, type StaffRole } from "./auth";
 import { getAuditEntries, recordAudit, type AuditEntry } from "./audit";
 import { updateStaffPassword, verifyHostPassword, verifyTeacherPassword } from "./staff-passwords";
+import { createAntiCheat, parseGuardReport } from "./anti-cheat";
+import { LEAVE_LABELS } from "@shared/anti-cheat";
 import { isAnswerCorrect, MAX_COMPLETE_ANSWER_LENGTH, type QuestionMode } from "@shared/answers";
 import {
   ANDROID_MAX,
@@ -126,10 +128,12 @@ let quizState = {
 // What a WebSocket client may see. The correct answer goes to staff only:
 // it used to be broadcast to every student before they answered, and in
 // "complete" mode that would hand them the exact text to type.
-function stateFor(isStaff: boolean) {
+function stateFor(isStaff: boolean, guard: { active: boolean; enabled: boolean }) {
   const { answerStartTime, ...state } = quizState;
   return {
     ...state,
+    guardActive: guard.active,
+    guardEnabled: guard.enabled,
     hasAnswer: !!state.correctAnswer,
     correctAnswer: isStaff ? state.correctAnswer : null,
   };
@@ -258,10 +262,34 @@ export async function registerRoutes(
   // Broadcast helper for state - strips internal fields before sending
   const countersPayload = () => ({ ...sessionCounters, app: getAppStats() });
 
+  // Students leaving the quiz page. Alerts carry names, so only staff get them.
+  const antiCheat = createAntiCheat({
+    getStudentName: async (id) => {
+      const student = await storage.getStudent(id);
+      return student && !student.archivedAt ? student.name : null;
+    },
+    onNewAlert: (alert) => {
+      recordAudit({
+        actor: "student",
+        action: "student_left_page",
+        target: `student:${alert.studentId}`,
+        details: `${alert.name}: ${LEAVE_LABELS[alert.reason]}`,
+      });
+    },
+    onAlertsChanged: () => {
+      const data = JSON.stringify({ type: "CHEAT_UPDATE", payload: antiCheat.list() });
+      wss.clients.forEach((client: any) => {
+        if (client.isStaff && client.readyState === WebSocket.OPEN) client.send(data);
+      });
+    },
+    onIdleStop: () => void broadcastState(),
+  });
+  const guardState = () => ({ active: antiCheat.isActive(), enabled: antiCheat.isEnabled() });
+
   const broadcastState = async () => {
     // Staff and students get different views of the state (see stateFor).
-    const staffData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(true) });
-    const studentData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(false) });
+    const staffData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(true, guardState()) });
+    const studentData = JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(false, guardState()) });
     wss.clients.forEach((client: any) => {
       if (client.readyState !== WebSocket.OPEN) return;
       try {
@@ -285,7 +313,8 @@ export async function registerRoutes(
     ws.isStaff = !!readStaffAuthToken(getCookie(req, STAFF_AUTH_COOKIE));
 
     // Send initial state on connection (without internal fields)
-    ws.send(JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(ws.isStaff) }));
+    ws.send(JSON.stringify({ type: "STATE_UPDATE", payload: stateFor(ws.isStaff, guardState()) }));
+    if (ws.isStaff) ws.send(JSON.stringify({ type: "CHEAT_UPDATE", payload: antiCheat.list() }));
     ws.send(JSON.stringify({ type: "COUNTERS_UPDATE", payload: countersPayload() }));
     storage.getStudents().then((students) => {
       ws.send(JSON.stringify({ type: "STUDENTS_UPDATE", payload: students.map(publicStudent) }));
@@ -392,6 +421,7 @@ export async function registerRoutes(
     quizState.correctAnswer = answer;
     quizState.customChoices = mode === "complete" ? null : customChoices || null;
     quizState.answerStartTime = Date.now();
+    antiCheat.classActivity();
 
     // Grade existing answers
     const students = await storage.getStudents();
@@ -468,7 +498,12 @@ export async function registerRoutes(
     quizState.customChoices = null;
     quizState.isAcceptingAnswers = true;
     quizState.answerStartTime = 0;
-    if (endSession) await storage.resetSessionScores();
+    if (endSession) {
+      await storage.resetSessionScores();
+      antiCheat.endClass();
+    } else {
+      antiCheat.classActivity();
+    }
     recordAudit({ actor: getRequestActor(req), action: "reset_quiz", details: "بدء سؤال جديد مع الاحتفاظ بالنقاط" });
     broadcastState();
     res.json({ success: true });
@@ -492,6 +527,41 @@ export async function registerRoutes(
     recordAudit({ actor: getRequestActor(req), action: "toggle_accuracy", details: `عرض الدقة: ${quizState.showAccuracy ? "مفعل" : "متوقف"}` });
     broadcastState();
     res.json({ success: true, showAccuracy: quizState.showAccuracy });
+  });
+
+  app.post("/api/teacher/anti-cheat", requireTeacher, (req, res) => {
+    const enabled = req.body?.enabled === true;
+    antiCheat.setEnabled(enabled);
+    // Switching it on by hand starts watching now, without waiting for a question.
+    if (enabled) antiCheat.classActivity();
+    recordAudit({
+      actor: getRequestActor(req),
+      action: "toggle_anti_cheat",
+      details: `الحماية من الغش: ${enabled ? "مفعلة" : "متوقفة"}`,
+    });
+    broadcastState();
+    res.json({ success: true });
+  });
+
+  app.delete("/api/teacher/cheat-alerts", requireTeacher, (_req, res) => {
+    antiCheat.clear();
+    res.json({ success: true });
+  });
+
+  // Sent by the student's page when they leave it and when they come back.
+  // The name comes from the signed-in account, never from the request.
+  app.post("/api/student/guard", async (req, res) => {
+    const studentId = getStudentIdFromRequest(req);
+    const student = studentId ? await storage.getStudent(studentId) : undefined;
+    if (!student || student.archivedAt) return res.status(401).json({ message: "يجب تسجيل الدخول" });
+    const report = parseGuardReport(req.body);
+    if (!report) return res.status(400).json({ message: "بيانات غير صحيحة" });
+    // Left over from another account on the same device: not this student's.
+    if (report.studentId === student.id) {
+      if (report.event === "leave") antiCheat.leave(student, report);
+      else antiCheat.back(student, report);
+    }
+    res.json({ success: true });
   });
 
   // Hiding a student from the current session is reversible archiving.
@@ -788,6 +858,8 @@ export async function registerRoutes(
     quizState.customChoices = null;
     quizState.isAcceptingAnswers = true;
     quizState.answerStartTime = 0;
+    antiCheat.endClass();
+    antiCheat.clear();
 
     const kickAllMessage = JSON.stringify({ type: "KICK_ALL", payload: {} });
     wss.clients.forEach((client) => {

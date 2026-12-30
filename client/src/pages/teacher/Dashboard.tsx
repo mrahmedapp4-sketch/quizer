@@ -7,6 +7,7 @@ import { BigButton } from "@/components/BigButton";
 import { motion, AnimatePresence } from "framer-motion";
 import { FlaskConical, Beaker, Microscope, Atom, Plus, Copy, LogOut, Trophy, Users, RefreshCw, Play, Pause, Trash2, CheckCircle, Check, MoreHorizontal, Share2, Download, Image as ImageIcon } from "lucide-react";
 import { ResultsCard } from "@/components/ResultsCard";
+import { CheatCount, CheatPanel, CheatPopups } from "@/components/CheatAlerts";
 import { drawResultsImage } from "@/lib/resultsImage";
 import { answerBadge, isTypedAnswer } from "@/lib/answerBadge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -33,6 +34,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Student } from "@shared/schema";
+import type { CheatAlert } from "@shared/anti-cheat";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -50,6 +52,8 @@ export default function TeacherDashboard() {
   const [correctAnswer, setCorrectAnswer] = useState<string | null>(null);
   const [customChoices, setCustomChoices] = useState<string[] | null>(null);
   const [showAccuracy, setShowAccuracy] = useState(true);
+  const [cheatAlerts, setCheatAlerts] = useState<CheatAlert[] | null>(null);
+  const [guard, setGuard] = useState({ enabled: true, active: false });
   const [customInput, setCustomInput] = useState("");
   const [pointAdjustValue, setPointAdjustValue] = useState<string>("0");
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
@@ -291,7 +295,10 @@ export default function TeacherDashboard() {
       setCustomChoices(state.customChoices);
       setQuestionMode(state.questionMode === "complete" ? "complete" : "choose");
       if (typeof state.showAccuracy === "boolean") setShowAccuracy(state.showAccuracy);
+      setGuard({ enabled: !!state.guardEnabled, active: !!state.guardActive });
     });
+
+    onMessage("CHEAT_UPDATE", setCheatAlerts);
 
     onMessage("PHOTO_ADDED", (payload: any) => {
       if (payload && payload.studentId && payload.photo) {
@@ -346,6 +353,7 @@ export default function TeacherDashboard() {
   };
 
   const currentChoices = customChoices || ["A", "B", "C", "D"];
+  const cheatCount = (studentId: number) => cheatAlerts?.filter((alert) => alert.studentId === studentId).length ?? 0;
   return (
     <div className="min-h-screen p-3 sm:p-4 md:p-8 relative">
       <AnimatedBackground />
@@ -616,6 +624,8 @@ export default function TeacherDashboard() {
           </DrawerContent>
         </Drawer>
 
+        <CheatPanel alerts={cheatAlerts ?? []} onClear={() => apiRequest("DELETE", "/api/teacher/cheat-alerts")} />
+
         <main className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8">
 
           {/* Answer Key Section */}
@@ -748,6 +758,37 @@ export default function TeacherDashboard() {
                     </span>
                   </button>
                 </div>
+                <div>
+                  <button
+                    onClick={() => apiRequest("POST", "/api/teacher/anti-cheat", { enabled: !guard.enabled })}
+                    role="switch"
+                    aria-checked={guard.enabled}
+                    className={cn(
+                      "w-full flex items-center justify-between px-4 py-3 rounded-xl font-bold text-sm transition-all border-2",
+                      guard.enabled
+                        ? "bg-[#30d158]/15 border-[#30d158]/40 text-[#30d158] hover:bg-[#30d158]/20"
+                        : "bg-white/5 border-white/10 text-white/50 hover:bg-white/10"
+                    )}
+                  >
+                    <span>الحماية من الغش</span>
+                    <span className={cn(
+                      "w-10 h-5 rounded-full relative transition-all",
+                      guard.enabled ? "bg-[#30d158]" : "bg-white/20"
+                    )}>
+                      <span className={cn(
+                        "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all",
+                        guard.enabled ? "right-0.5" : "left-0.5"
+                      )} />
+                    </span>
+                  </button>
+                  <p className="mt-1.5 px-1 text-xs text-tertiary-apple" dir="rtl">
+                    {!guard.enabled
+                      ? "مقفولة: مفيش سرينة ولا تنبيهات"
+                      : guard.active
+                        ? "شغالة دلوقتي لحد ما تنهي الحصة"
+                        : "هتشتغل لوحدها مع أول سؤال"}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -783,7 +824,7 @@ export default function TeacherDashboard() {
                         {answerBadge(student.lastAnswer, student.isCorrect)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-white truncate">{student.name}</p>
+                        <p className="font-bold text-white truncate">{student.name}<CheatCount count={cheatCount(student.id)} /></p>
                         {isTypedAnswer(student.lastAnswer) && (
                           <p className="text-sm text-white/85 truncate" dir="auto">"{student.lastAnswer}"</p>
                         )}
@@ -837,7 +878,7 @@ export default function TeacherDashboard() {
                         : null;
                       return (
                       <tr key={student.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td className="p-3 font-bold text-white">{student.name}</td>
+                        <td className="p-3 font-bold text-white">{student.name}<CheatCount count={cheatCount(student.id)} /></td>
                         <td className="p-3">
                           {student.lastAnswer ? (
                             <div className="flex flex-col">
@@ -972,6 +1013,8 @@ export default function TeacherDashboard() {
           </div>
         </main>
         
+        <CheatPopups alerts={cheatAlerts} />
+
         <Dialog open={selectedStudentId !== null} onOpenChange={(open) => !open && setSelectedStudentId(null)}>
           <DialogContent className="bg-[#1c1c1e] border-white/10 text-white max-w-sm rounded-3xl">
             <DialogHeader>

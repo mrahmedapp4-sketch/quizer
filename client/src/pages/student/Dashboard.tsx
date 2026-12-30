@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useSocket } from "@/hooks/use-socket";
 import { useStudentSubmit } from "@/hooks/use-students";
+import { useAntiCheat } from "@/hooks/use-anti-cheat";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BigButton } from "@/components/BigButton";
 import { AppDownloadCard } from "@/components/AppDownloadCard";
 import { motion, AnimatePresence } from "framer-motion";
-import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, AlertCircle, RefreshCw, LogOut } from "lucide-react";
+import { FlaskConical, Beaker, Atom, Microscope, Star, Check, X, Clock, Trophy, AlertCircle, RefreshCw, LogOut, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { fireConfetti, vibrate } from "@/lib/confetti";
@@ -53,6 +54,14 @@ export default function StudentDashboard() {
   const [questionId, setQuestionId] = useState(0);
   const [questionMode, setQuestionMode] = useState<"choose" | "complete">("choose");
   const [typedAnswer, setTypedAnswer] = useState("");
+  const [guardActive, setGuardActive] = useState(false);
+  const { leave: reportLeave } = useAntiCheat(guardActive, () => {
+    toast({
+      variant: "destructive",
+      title: "🚨 خرجت من صفحة الكويز",
+      description: "اسمك ظهر عند المدرس. خليك في الصفحة لحد ما الحصة تخلص.",
+    });
+  });
   const isRetryRef = useRef(isRetry);
   const resultRef = useRef(result);
   const lastResultSyncKey = useRef<string | null>(null);
@@ -151,6 +160,8 @@ export default function StudentDashboard() {
   }, []);
 
   const logout = async () => {
+    // Before the request below: afterwards the server no longer knows who left.
+    reportLeave("logout");
     await fetch("/api/student/logout", { method: "POST", credentials: "include" }).catch(() => {});
     localStorage.removeItem("studentId");
     localStorage.removeItem("studentName");
@@ -250,6 +261,7 @@ export default function StudentDashboard() {
       const hasAnswer = !!(state.hasAnswer ?? state.correctAnswer);
       setIsAccepting(state.isAcceptingAnswers);
       setTeacherHasAnswer(hasAnswer);
+      setGuardActive(!!state.guardActive);
       setCustomChoices(state.customChoices);
       setQuestionMode(state.questionMode === "complete" ? "complete" : "choose");
       if (typeof state.questionId === "number") setQuestionId(state.questionId);
@@ -590,6 +602,16 @@ export default function StudentDashboard() {
           </div>
         )}
       </header>
+
+      {guardActive && (
+        <div
+          dir="rtl"
+          className="z-10 mx-auto mb-4 flex w-full max-w-2xl items-center gap-2 rounded-2xl border border-[#ff453a]/35 bg-[#ff453a]/10 px-4 py-2.5 text-sm font-semibold text-white/90"
+        >
+          <ShieldAlert className="w-5 h-5 shrink-0 text-[#ff6961]" />
+          <span>ماتخرجش من الصفحة: السرينة هتشتغل واسمك هيظهر عند المدرس.</span>
+        </div>
+      )}
 
       <AppDownloadCard />
 

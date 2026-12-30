@@ -164,3 +164,50 @@ export function playFirstPlace(volume = 0.8) {
     }
   }
 }
+
+/** Restart audio the system paused while the page was in the background. */
+export function resumeAudio() {
+  if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
+}
+
+const SIREN_SECONDS = 6;
+let sirenEnd = 0;
+
+/**
+ * Loud police-style siren for leaving the quiz page. Synthesised, and
+ * scheduled in one go on the audio clock, so it keeps wailing while the page
+ * is in the background, where the browser slows timers down.
+ */
+export function playSiren() {
+  const c = getCtx();
+  if (!c) return;
+  resumeAudio();
+  if (c.currentTime < sirenEnd) return;
+  const start = c.currentTime + 0.02;
+  sirenEnd = start + SIREN_SECONDS;
+  const master = c.createGain();
+  master.gain.setValueAtTime(0.0001, start);
+  master.gain.exponentialRampToValueAtTime(0.9, start + 0.04);
+  master.gain.setValueAtTime(0.9, sirenEnd - 0.15);
+  master.gain.exponentialRampToValueAtTime(0.0001, sirenEnd);
+  master.connect(getOutput(c));
+  // Two slightly detuned voices: harsher, and easier to notice in a noisy room.
+  for (const [type, detune, level] of [
+    ["sawtooth", 0, 0.5],
+    ["square", 12, 0.35],
+  ] as const) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.detune.value = detune;
+    g.gain.value = level;
+    osc.frequency.setValueAtTime(650, start);
+    for (let t = 0; t < SIREN_SECONDS; t += 0.7) {
+      osc.frequency.linearRampToValueAtTime(1500, start + t + 0.35);
+      osc.frequency.linearRampToValueAtTime(650, start + t + 0.7);
+    }
+    osc.connect(g).connect(master);
+    osc.start(start);
+    osc.stop(sirenEnd);
+  }
+}
